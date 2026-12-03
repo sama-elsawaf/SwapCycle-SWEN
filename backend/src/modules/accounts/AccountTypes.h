@@ -53,6 +53,7 @@ struct NewUser {
     std::string email;
     std::string passwordHash;
     std::string displayName;
+    std::string dateOfBirth;  // "YYYY-MM-DD" or empty; already checked by the service.
 };
 
 // What another reader may see. Fields hidden by privacy settings are empty.

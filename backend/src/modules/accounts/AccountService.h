@@ -57,7 +57,10 @@ public:
     AccountService(std::shared_ptr<AccountRepository> repository, AccountSettings settings,
                    std::shared_ptr<PasswordResetSender> resetSender = std::make_shared<LoggingResetSender>());
 
-    drogon::Task<Session> registerUser(std::string email, std::string password, std::string displayName);
+    // dateOfBirth is "YYYY-MM-DD". Empty means not given (the sign-up endpoint
+    // always asks for it, other ways of joining may not).
+    drogon::Task<Session> registerUser(std::string email, std::string password, std::string displayName,
+                                       std::string dateOfBirth = "");
     // Every failure throws the same UNAUTHORIZED "Invalid email or password".
     drogon::Task<Session> login(std::string email, std::string password);
 

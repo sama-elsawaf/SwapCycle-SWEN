@@ -90,9 +90,10 @@ drogon::Task<std::vector<User>> PostgresAccountRepository::findByIds(std::vector
 
 drogon::Task<std::optional<User>> PostgresAccountRepository::insertUser(NewUser user) {
     const auto inserted = co_await db_->execSqlCoro(
-        "INSERT INTO users (email, password_hash, display_name) VALUES ($1, $2, $3) "
+        "INSERT INTO users (email, password_hash, display_name, date_of_birth) "
+        "VALUES ($1, $2, $3, NULLIF($4, '')::date) "
         "ON CONFLICT (email) DO NOTHING RETURNING id::text",
-        user.email, user.passwordHash, user.displayName);
+        user.email, user.passwordHash, user.displayName, user.dateOfBirth);
     if (inserted.empty()) co_return std::nullopt;
     co_return co_await findById(inserted[0]["id"].as<std::string>());
 }
