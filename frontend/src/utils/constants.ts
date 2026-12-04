@@ -74,6 +74,7 @@ export const LIMITS = {
   displayNameMin: 2,
   displayNameMax: 40,
   emailMax: 254,
+  minimumAge: 16,
   titleMax: 200,
   authorMax: 120,
   editionMax: 60,

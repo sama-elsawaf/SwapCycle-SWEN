@@ -5,7 +5,8 @@ import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import { useAuth } from '../../hooks/useAuth';
 import { errorMessage } from '../../utils/errors';
-import { validateDisplayName, validateEmail, validatePassword } from '../../utils/validation';
+import { validateDateOfBirth, validateDisplayName, validateEmail, validatePassword } from '../../utils/validation';
+import { LIMITS } from '../../utils/constants';
 import { Alert, BackLink, linkClass } from '../PageParts';
 import { EyeIcon, Leaf, LockIcon, MailIcon, UserIcon } from './AuthDecor';
 
@@ -13,6 +14,7 @@ interface RegisterErrors {
   displayName?: string;
   email?: string;
   password?: string;
+  dateOfBirth?: string;
 }
 
 export default function Register() {
@@ -20,6 +22,7 @@ export default function Register() {
   const navigate = useNavigate();
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<RegisterErrors>({});
@@ -32,14 +35,15 @@ export default function Register() {
       displayName: validateDisplayName(displayName),
       email: validateEmail(email),
       password: validatePassword(password),
+      dateOfBirth: validateDateOfBirth(dateOfBirth),
     };
     setFieldErrors(errors);
     setFormError(undefined);
-    if (errors.displayName || errors.email || errors.password) return;
+    if (errors.displayName || errors.email || errors.dateOfBirth || errors.password) return;
 
     setSubmitting(true);
     try {
-      await register({ displayName: displayName.trim(), email: email.trim(), password });
+      await register({ displayName: displayName.trim(), email: email.trim(), dateOfBirth, password });
       navigate('/onboarding', { replace: true });
     } catch (error) {
       setFormError(errorMessage(error, 'We could not create your account. Please try again.'));
@@ -89,6 +93,20 @@ export default function Register() {
             error={fieldErrors.email}
             hint="Only you can see your email."
           />
+          <Input
+            label="Date of birth"
+            type="date"
+            name="dateOfBirth"
+            autoComplete="bday"
+            value={dateOfBirth}
+            onChange={(event) => {
+              setDateOfBirth(event.target.value);
+              setFieldErrors((current) => ({ ...current, dateOfBirth: undefined }));
+            }}
+            error={fieldErrors.dateOfBirth}
+            hint={`You must be at least ${LIMITS.minimumAge}. It is not shown to other readers.`}
+          />
+
           <Input
             label="Password"
             type={showPassword ? 'text' : 'password'}
