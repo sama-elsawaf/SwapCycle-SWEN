@@ -26,6 +26,9 @@ export default function NavBar() {
             <NavLink to="/my-books" className={linkClass}>
               My books
             </NavLink>
+            <NavLink to="/exchanges" className={linkClass}>
+              Exchanges
+            </NavLink>
             <NavLink to="/wishlist" className={linkClass}>
               Wish list
             </NavLink>

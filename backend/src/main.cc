@@ -14,12 +14,15 @@
 #include "common/ApiError.h"
 #include "common/Config.h"
 #include "jobs/MatchingJob.h"
+#include "jobs/ExpiryJob.h"
 #include "middleware/AuthFilter.h"
+#include "middleware/ParticipantFilter.h"
 #include "modules/accounts/AccountController.h"
 #include "modules/accounts/AccountSecurity.h"
 #include "modules/accounts/AccountSessionValidator.h"
 #include "modules/catalog/CatalogController.h"
 #include "modules/matching/MatchingController.h"
+#include "modules/exchange/ExchangeController.h"
 #include "modules/wishlist_search/WishlistSearchController.h"
 
 namespace {
@@ -101,6 +104,14 @@ int main() {
         matchingService, std::make_shared<matching::PostgresMatchingRepository>(db),
         std::make_shared<jobs::LoggingMatchNotifier>(), std::chrono::seconds(config.matchingIntervalSeconds));
 
+    // Stand-ins until the notification (Nujood) and handover (Lujain) modules exist.
+    auto exchangeNotifier = std::make_shared<exchange::PlaceholderExchangeNotifier>();
+    auto handoverStatus = std::make_shared<exchange::PlaceholderHandoverStatus>();
+    auto exchangeRepository = std::make_shared<exchange::PostgresExchangeRepository>(db);
+    auto exchangeService = std::make_shared<exchange::ExchangeService>(exchangeRepository, catalogService,
+                                                                       accountService, exchangeNotifier, handoverStatus);
+    ParticipantFilter::setChecker(std::make_shared<exchange::ServiceParticipantChecker>(exchangeService));
+
     auto& app = drogon::app();
     if (std::filesystem::exists(config.drogonConfig)) {
         app.loadConfigFile(config.drogonConfig);
@@ -113,7 +124,11 @@ int main() {
     app.registerController(std::make_shared<matching::MatchingController>(matchingService));
     matchingJob->start();
 
+    app.registerController(std::make_shared<exchange::ExchangeController>(exchangeService));
+
     installHttpPolicy(config.frontendOrigin);
+    jobs::startExpiryJob(app.getLoop(), std::make_shared<exchange::ReservationService>(exchangeRepository,
+                                                                                      exchangeNotifier));
 
     // Threads, body-size limits, logging and static-file policy come from config.json.
     app.addListener("0.0.0.0", static_cast<uint16_t>(config.port)).run();
