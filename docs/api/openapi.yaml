@@ -740,13 +740,14 @@ components:
         showMeetingArea: { type: boolean }
         showInterests: { type: boolean }
 
-    RegisterRequest:
+      RegisterRequest:
       type: object
-      required: [email, password, displayName]
+      required: [email, password, displayName, dateOfBirth]
       properties:
         email: { type: string, format: email, maxLength: 254 }
         password: { type: string, minLength: 8, maxLength: 128 }
         displayName: { type: string, minLength: 2, maxLength: 40 }
+        dateOfBirth: { type: string, format: date, description: 'YYYY-MM-DD. Readers must be at least 16 to sign up.' }
 
     LoginRequest:
       type: object
