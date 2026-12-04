@@ -27,6 +27,7 @@ tags:
   - name: wishlist
   - name: search
   - name: matching
+  - name: exchanges
 
 paths:
   /auth/register:
@@ -635,6 +636,168 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /exchanges:
+    get:
+      tags: [exchanges]
+      summary: Your exchanges
+      description: '`state=open` (default) = PROPOSED, ACTIVE or DISPUTED; `closed` = all others. Newest first.'
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [open, closed] } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of exchanges you take part in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/ExchangePage' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [exchanges]
+      summary: Offer a swap (2 or 3 books)
+      description: |
+        `copyIds` are in giving order: the owner of the first gives it to the owner of the
+        second, and so on; the last gives to the first. Each book has a different owner and
+        exactly one is yours. Every book is held (RESERVED) at once, the condition and photos
+        are saved as agreed, and you count as having accepted. The offer expires after 48 hours
+        unless everyone accepts. At most 5 offers can wait at the same time.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExchangeRequest' }
+      responses:
+        '201':
+          description: Offer made.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/Exchange' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /exchanges/{exchangeId}:
+    get:
+      tags: [exchanges]
+      summary: One exchange you take part in
+      description: Anyone else gets 404, the same as a missing exchange.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: exchangeId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The exchange.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/Exchange' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /exchanges/{exchangeId}/accept:
+    post:
+      tags: [exchanges]
+      summary: Accept the offer
+      description: |
+        The last acceptance rechecks every book. If all are still held for this exchange it
+        becomes ACTIVE; otherwise it is CANCELLED and 409 is returned.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: exchangeId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Updated exchange.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/Exchange' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /exchanges/{exchangeId}/reject:
+    post:
+      tags: [exchanges]
+      summary: Decline the offer and release the books
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: exchangeId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Updated exchange (REJECTED).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/Exchange' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /exchanges/{exchangeId}/withdraw:
+    post:
+      tags: [exchanges]
+      summary: Cancel a waiting or accepted exchange and release the books
+      description: Not possible once a book has been handed over.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: exchangeId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Updated exchange (CANCELLED).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/Exchange' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /exchanges/{exchangeId}/revise:
+    post:
+      tags: [exchanges]
+      summary: Replace a waiting or cancelled exchange with a new offer
+      description: |
+        The old exchange is cancelled and its books released in the same step the new one is
+        made, so the books can be reused. Everyone else must accept again.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: exchangeId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExchangeRequest' }
+      responses:
+        '201':
+          description: The new exchange.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/Exchange' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
 components:
   securitySchemes:
     sessionCookie:
@@ -997,6 +1160,79 @@ components:
       required: [items, page, pageSize, total]
       properties:
         items: { type: array, items: { $ref: '#/components/schemas/Recommendation' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+
+    ExchangeRequest:
+      type: object
+      required: [copyIds]
+      properties:
+        copyIds:
+          type: array
+          minItems: 2
+          maxItems: 3
+          items: { type: string, format: uuid }
+    ExchangeStatus:
+      type: string
+      enum: [PROPOSED, ACTIVE, COMPLETED, PARTIALLY_COMPLETED, REJECTED, EXPIRED, CANCELLED, DISPUTED]
+    ExchangeBook:
+      type: object
+      description: The book as it was when the offer was made (condition and photos are frozen).
+      properties:
+        copyId: { type: string, format: uuid }
+        title: { type: string }
+        author: { type: string }
+        edition: { type: string }
+        language: { $ref: '#/components/schemas/LanguageCode' }
+        genre: { $ref: '#/components/schemas/Genre' }
+        condition: { $ref: '#/components/schemas/BookCondition' }
+        conditionNotes: { type: string }
+        photos:
+          type: array
+          items:
+            type: object
+            properties: { id: { type: string, format: uuid }, url: { type: string } }
+    ExchangeParticipant:
+      type: object
+      properties:
+        user:
+          type: object
+          properties: { id: { type: string, format: uuid }, displayName: { type: string } }
+        gives: { $ref: '#/components/schemas/ExchangeBook' }
+        receives: { $ref: '#/components/schemas/ExchangeBook' }
+        response: { type: string, enum: [PENDING, ACCEPTED, REJECTED] }
+        transferred: { type: boolean }
+    Exchange:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/ExchangeStatus' }
+        explanation: { type: string }
+        proposerId: { type: string, format: uuid }
+        previousExchangeId: { type: string, format: uuid, nullable: true }
+        replacedByExchangeId: { type: string, format: uuid, nullable: true }
+        expiresAt: { type: string, format: date-time, nullable: true, description: Only while PROPOSED. }
+        createdAt: { type: string, format: date-time }
+        acceptedAt: { type: string, format: date-time, nullable: true }
+        closedAt: { type: string, format: date-time, nullable: true }
+        participants:
+          type: array
+          items: { $ref: '#/components/schemas/ExchangeParticipant' }
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              type: { type: string, enum: [PROPOSED, ACCEPTED, ACTIVATED, REJECTED, WITHDRAWN, REVISED, EXPIRED] }
+              userId: { type: string, format: uuid, nullable: true }
+              at: { type: string, format: date-time }
+    ExchangePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Exchange' }
         page: { type: integer }
         pageSize: { type: integer }
         total: { type: integer }

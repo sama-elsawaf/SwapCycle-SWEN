@@ -17,6 +17,9 @@ import EditBook from './pages/listings/EditBook';
 import MyBooks from './pages/listings/MyBooks';
 import MatchDetails from './pages/matches/MatchDetails';
 import SuggestedMatches from './pages/matches/SuggestedMatches';
+import CreateOffer from './pages/exchanges/CreateOffer';
+import ExchangePage from './pages/exchanges/ExchangePage';
+import MyExchanges from './pages/exchanges/MyExchanges';
 import { LoadingState } from './pages/PageParts';
 import EditProfile from './pages/profile/EditProfile';
 import MyProfile from './pages/profile/MyProfile';
@@ -77,6 +80,9 @@ export default function App() {
           <Route path="/books/new" element={<AddBook />} />
           <Route path="/books/:copyId/edit" element={<EditBook />} />
           <Route path="/my-books" element={<MyBooks />} />
+          <Route path="/exchanges" element={<MyExchanges />} />
+          <Route path="/exchanges/new" element={<CreateOffer />} />
+          <Route path="/exchanges/:exchangeId" element={<ExchangePage />} />
           <Route path="/wishlist" element={<WishList />} />
           <Route path="/wishlist/new" element={<AddWishItem />} />
           <Route path="/matches" element={<SuggestedMatches />} />
