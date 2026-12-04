@@ -27,6 +27,7 @@ tags:
   - name: wishlist
   - name: search
   - name: matching
+  - name: handover
 
 paths:
   /auth/register:
@@ -635,6 +636,219 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /meeting-points:
+    get:
+      tags: [handover]
+      summary: Public campus spots where a handover can happen
+      description: Each point sits inside one of the general meeting areas. Meetings only ever take place at one of these.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: The active meeting points.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { type: array, items: { $ref: '#/components/schemas/MeetingPoint' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /exchanges/{exchangeId}/meeting:
+    get:
+      tags: [handover]
+      summary: The meeting for an exchange - place, proposed times and votes
+      description: |
+        Only readers who give or receive a book in the exchange can open it; anyone
+        else gets 404, the same as for an exchange that does not exist.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+      responses:
+        '200':
+          description: The meeting, written from your point of view.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/Meeting' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    patch:
+      tags: [handover]
+      summary: Choose the meeting point
+      description: |
+        Any participant can choose or change the point until the meeting is confirmed.
+        If every participant has already voted for one proposed time, choosing the
+        point confirms the meeting.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [meetingPointId]
+              properties:
+                meetingPointId: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: The updated meeting.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/Meeting' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /exchanges/{exchangeId}/meeting/times:
+    post:
+      tags: [handover]
+      summary: Propose a time for the meeting
+      description: |
+        The time must be in the future and within 60 days. At most 10 times can be
+        proposed, and the same time cannot be proposed twice.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [startsAt]
+              properties:
+                startsAt: { type: string, format: date-time, example: '2026-12-06T10:00:00Z' }
+      responses:
+        '201':
+          description: The updated meeting.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/Meeting' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /exchanges/{exchangeId}/meeting/times/{optionId}/vote:
+    post:
+      tags: [handover]
+      summary: Vote for a proposed time
+      description: |
+        Voting for more than one time is fine, and voting twice for the same time
+        changes nothing. When a meeting point is chosen and every participant has
+        voted for the same time, the meeting is confirmed at the earliest such time.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+        - $ref: '#/components/parameters/OptionId'
+      responses:
+        '200':
+          description: The updated meeting.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/Meeting' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /exchanges/{exchangeId}/handover:
+    get:
+      tags: [handover]
+      summary: Progress of every book handover in the exchange
+      description: |
+        The state is PENDING (nothing handed over yet), PARTIAL (some books have
+        changed hands, some not) or COMPLETE (all have).
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+      responses:
+        '200':
+          description: The handover status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/HandoverStatus' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /exchanges/{exchangeId}/handover/transfers/{transferId}/code:
+    post:
+      tags: [handover]
+      summary: Giver - get the one-time code for this book
+      description: |
+        Only the reader giving this book. The 6-digit code is shown once, is valid
+        for 48 hours and is stored only as a hash. Asking again replaces the old code.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+        - $ref: '#/components/parameters/TransferId'
+      responses:
+        '201':
+          description: The code, to show to the receiver at the meeting.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/IssuedCode' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /exchanges/{exchangeId}/handover/transfers/{transferId}/confirm:
+    post:
+      tags: [handover]
+      summary: Receiver - confirm you have the book by entering the code
+      description: |
+        Only the reader receiving this book. A wrong code is counted; after 5 wrong
+        codes the code is locked until the giver makes a new one. A correct code
+        marks the transfer completed (also if it was already overdue).
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+        - $ref: '#/components/parameters/TransferId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{6}$', example: '123456' }
+      responses:
+        '200':
+          description: The updated handover status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/HandoverStatus' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
 components:
   securitySchemes:
     sessionCookie:
@@ -661,6 +875,21 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    ExchangeId:
+      name: exchangeId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    TransferId:
+      name: transferId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    OptionId:
+      name: optionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     Page:
       name: page
       in: query
@@ -679,6 +908,9 @@ components:
       content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
     NotFound:
       description: Does not exist or is not visible to you (code NOT_FOUND).
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    Forbidden:
+      description: You are signed in but not allowed to do this (code FORBIDDEN).
       content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
     Conflict:
       description: Not allowed in the resource's current state (code CONFLICT).
@@ -1000,3 +1232,69 @@ components:
         page: { type: integer }
         pageSize: { type: integer }
         total: { type: integer }
+
+    MeetingPoint:
+      type: object
+      required: [id, name, description, area]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        area:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: integer }
+            name: { type: string }
+
+    MeetingTimeOption:
+      type: object
+      required: [id, startsAt, votes, votedByMe, proposedByMe]
+      properties:
+        id: { type: string, format: uuid }
+        startsAt: { type: string, format: date-time }
+        votes: { type: integer }
+        votedByMe: { type: boolean }
+        proposedByMe: { type: boolean }
+
+    Meeting:
+      type: object
+      required: [exchangeId, meetingPoint, scheduledAt, confirmed, participantCount, timeOptions]
+      properties:
+        exchangeId: { type: string, format: uuid }
+        meetingPoint: { allOf: [{ $ref: '#/components/schemas/MeetingPoint' }], nullable: true }
+        scheduledAt: { type: string, format: date-time, nullable: true, description: Set once the meeting is confirmed. }
+        confirmed: { type: boolean }
+        participantCount: { type: integer }
+        timeOptions: { type: array, items: { $ref: '#/components/schemas/MeetingTimeOption' } }
+
+    HandoverTransfer:
+      type: object
+      required: [id, bookTitle, bookAuthor, giverName, receiverName, role, status, dueAt, completedAt]
+      properties:
+        id: { type: string, format: uuid }
+        bookTitle: { type: string }
+        bookAuthor: { type: string }
+        giverName: { type: string, description: '"You" when you are the giver.' }
+        receiverName: { type: string, description: '"You" when you are the receiver.' }
+        role: { type: string, enum: [GIVER, RECEIVER, OBSERVER], description: Your part in this transfer. }
+        status: { type: string, enum: [PENDING, COMPLETED, OVERDUE] }
+        dueAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time, nullable: true }
+
+    HandoverStatus:
+      type: object
+      required: [exchangeId, state, completedCount, totalCount, transfers]
+      properties:
+        exchangeId: { type: string, format: uuid }
+        state: { type: string, enum: [PENDING, PARTIAL, COMPLETE] }
+        completedCount: { type: integer }
+        totalCount: { type: integer }
+        transfers: { type: array, items: { $ref: '#/components/schemas/HandoverTransfer' } }
+
+    IssuedCode:
+      type: object
+      required: [code, expiresAt]
+      properties:
+        code: { type: string, pattern: '^[0-9]{6}$' }
+        expiresAt: { type: string, format: date-time }
