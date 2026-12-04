@@ -34,6 +34,22 @@ export function validateDisplayName(name: string): string | undefined {
   return undefined;
 }
 
+export function validateDateOfBirth(value: string): string | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Enter your date of birth.';
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const isRealDate =
+    year >= 1900 && date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  if (!isRealDate) return 'Enter a real date of birth.';
+
+  const today = new Date();
+  let age = today.getUTCFullYear() - year;
+  const todayMonth = today.getUTCMonth() + 1;
+  if (todayMonth < month || (todayMonth === month && today.getUTCDate() < day)) age -= 1;
+  if (age < LIMITS.minimumAge) return `You must be at least ${LIMITS.minimumAge} to sign up.`;
+  return undefined;
+}
+
 export function isLanguageCode(value: string): boolean {
   return /^[a-z]{2}$/.test(value);
 }

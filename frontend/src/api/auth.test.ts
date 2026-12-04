@@ -32,7 +32,7 @@ afterEach(() => {
 describe('auth', () => {
   it('register posts the details and returns the user', async () => {
     const fetchMock = mockFetch(jsonResponse(201, { data: user }));
-    const result = await register({ email: 'sara@example.com', password: 'pw123456', displayName: 'Sara' });
+    const result = await register({ email: 'sara@example.com', password: 'pw123456', displayName: 'Sara', dateOfBirth: '2000-01-15' });
     const { url, init } = callAt(fetchMock);
     expect(url).toBe('/api/auth/register');
     expect(init.method).toBe('POST');
@@ -40,6 +40,7 @@ describe('auth', () => {
       email: 'sara@example.com',
       password: 'pw123456',
       displayName: 'Sara',
+      dateOfBirth: '2000-01-15',
     });
     expect(result).toEqual(user);
   });
