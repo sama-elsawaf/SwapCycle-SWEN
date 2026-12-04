@@ -15,6 +15,7 @@ import { assetUrl } from '../../api/client';
 import BookForm, { toBookInput, type BookFormValues } from '../../components/books/BookForm';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useAsync } from '../../hooks/useAsync';
 import { useMeetingAreas } from '../../hooks/useMeetingAreas';
 import type { BookListing } from '../../types';
@@ -60,6 +61,8 @@ export default function EditBook() {
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // The saved photo the reader is about to remove (waiting for their confirmation).
+  const [photoToRemove, setPhotoToRemove] = useState<{ id: string; number: number }>();
   // Remounts the form after a save so the picked photos are cleared.
   const [formVersion, setFormVersion] = useState(0);
 
@@ -157,14 +160,7 @@ export default function EditBook() {
                     type="button"
                     disabled={busy}
                     aria-label={`Remove photo ${index + 1}`}
-                    onClick={() =>
-                      run(async () => {
-                        await deleteBookPhoto(copyId, photo.id);
-                        setData((current) =>
-                          current ? { ...current, photos: current.photos.filter((p) => p.id !== photo.id) } : current,
-                        );
-                      }, 'Photo removed.')
-                    }
+                    onClick={() => setPhotoToRemove({ id: photo.id, number: index + 1 })}
                     className="absolute right-1 top-1 rounded-full bg-white px-2 text-sm font-semibold text-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-deep"
                   >
                     ✕
@@ -248,6 +244,27 @@ export default function EditBook() {
           </div>
         </section>
       )}
+
+      <ConfirmDialog
+        open={photoToRemove !== undefined}
+        title="Remove this photo?"
+        message={`Photo ${photoToRemove?.number ?? ''} will be deleted from your listing. You can upload it again later.`}
+        confirmLabel="Remove photo"
+        cancelLabel="Keep it"
+        busy={busy}
+        onCancel={() => setPhotoToRemove(undefined)}
+        onConfirm={() => {
+          const photo = photoToRemove;
+          setPhotoToRemove(undefined);
+          if (!photo) return;
+          void run(async () => {
+            await deleteBookPhoto(copyId, photo.id);
+            setData((current) =>
+              current ? { ...current, photos: current.photos.filter((p) => p.id !== photo.id) } : current,
+            );
+          }, 'Photo removed.');
+        }}
+      />
     </div>
   );
 }

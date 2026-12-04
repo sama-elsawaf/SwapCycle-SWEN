@@ -111,6 +111,30 @@ describe('WishList', () => {
     await userEvent.click(await screen.findByRole('checkbox', { name: /Got it/ }));
     expect(await screen.findByText('Wish list entry not found.')).toBeInTheDocument();
   });
+
+  it('asks before removing, and keeps the entry when the reader says Keep it', async () => {
+    api.listWishItems.mockResolvedValue([wish('Dune')]);
+    renderAt('/wishlist');
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove Dune from wish list' }));
+
+    expect(screen.getByRole('alertdialog', { name: 'Remove from your wish list?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+
+    expect(api.removeWishItem).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Dune' })).toBeInTheDocument();
+  });
+
+  it('removes the entry only after the reader confirms', async () => {
+    api.listWishItems.mockResolvedValue([wish('Dune')]);
+    api.removeWishItem.mockResolvedValue(undefined);
+    renderAt('/wishlist');
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove Dune from wish list' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+
+    expect(api.removeWishItem).toHaveBeenCalledWith('Dune');
+    expect(await screen.findByText('Your wish list is empty')).toBeInTheDocument();
+  });
 });
 
 describe('AddWishItem', () => {
