@@ -21,6 +21,8 @@
 #include "modules/accounts/AccountSecurity.h"
 #include "modules/accounts/AccountSessionValidator.h"
 #include "modules/catalog/CatalogController.h"
+#include "modules/handover/HandoverController.h"
+#include "modules/handover/HandoverParticipantChecker.h"
 #include "modules/matching/MatchingController.h"
 #include "modules/exchange/ExchangeController.h"
 #include "modules/wishlist_search/WishlistSearchController.h"
@@ -103,6 +105,13 @@ int main() {
     auto matchingJob = std::make_shared<jobs::MatchingJob>(
         matchingService, std::make_shared<matching::PostgresMatchingRepository>(db),
         std::make_shared<jobs::LoggingMatchNotifier>(), std::chrono::seconds(config.matchingIntervalSeconds));
+    auto handoverRepository = std::make_shared<handover::PostgresHandoverRepository>(db);
+    auto handoverService = std::make_shared<handover::HandoverService>(handoverRepository);
+    auto transferService = std::make_shared<handover::TransferService>(handoverRepository);
+    // Who is in an exchange comes from its handover transfers, so only they can see its meeting details.
+    ParticipantFilter::setChecker(std::make_shared<handover::HandoverParticipantChecker>(handoverRepository));
+    auto overdueJob =
+        std::make_shared<jobs::OverdueHandoverJob>(handoverRepository, std::make_shared<jobs::LoggingDisputeOpener>());
 
     // Stand-ins until the notification (Nujood) and handover (Lujain) modules exist.
     auto exchangeNotifier = std::make_shared<exchange::PlaceholderExchangeNotifier>();
@@ -122,7 +131,9 @@ int main() {
     app.registerController(std::make_shared<catalog::CatalogController>(catalogService));
     app.registerController(std::make_shared<wishlist_search::WishlistSearchController>(wishlistService));
     app.registerController(std::make_shared<matching::MatchingController>(matchingService));
+    app.registerController(std::make_shared<handover::HandoverController>(handoverService, transferService));
     matchingJob->start();
+    overdueJob->start();
 
     app.registerController(std::make_shared<exchange::ExchangeController>(exchangeService));
 

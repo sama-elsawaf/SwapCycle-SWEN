@@ -824,6 +824,21 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    ExchangeId:
+      name: exchangeId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    TransferId:
+      name: transferId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    OptionId:
+      name: optionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     Page:
       name: page
       in: query
@@ -842,6 +857,9 @@ components:
       content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
     NotFound:
       description: Does not exist or is not visible to you (code NOT_FOUND).
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    Forbidden:
+      description: You are signed in but not allowed to do this (code FORBIDDEN).
       content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
     Conflict:
       description: Not allowed in the resource's current state (code CONFLICT).
