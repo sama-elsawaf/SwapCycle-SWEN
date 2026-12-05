@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useParams, Link } from 'react-router-dom';
 
 import { acceptExchange, getExchange, rejectExchange, withdrawExchange } from '../../api/proposals';
 import ExchangeSummary from '../../components/exchange/ExchangeSummary';
@@ -10,7 +10,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { EVENT_LABELS } from '../../types';
 import type { Exchange } from '../../types';
 import { errorMessage, isNotFound } from '../../utils/errors';
-import { Alert, BackLink, EmptyState, LoadingState, PageHeading } from '../PageParts';
+import { Alert, BackLink, EmptyState, LoadingState, PageHeading, linkClass } from '../PageParts';
 
 type Action = 'accept' | 'reject' | 'withdraw';
 
@@ -124,7 +124,15 @@ export default function ExchangePage() {
             ))}
         </div>
       )}
-      {/* TODO(Nujood, messaging): add the chat link/panel for this exchange. */}
+      {mine && (
+        <Card>
+          <h2 className="font-display text-lg font-semibold text-navy">Chat</h2>
+          <p className="mt-1 text-sm text-slate">Agree where and when to meet.</p>
+          <Link to={`/exchanges/${exchangeId}/chat`} className={linkClass}>
+            Open chat
+          </Link>
+        </Card>
+      )}
       {/* TODO(Sama, revise): add a "Change this offer" form that calls reviseExchange. */}
 
       <Card>
