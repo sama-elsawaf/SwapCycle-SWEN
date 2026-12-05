@@ -25,6 +25,9 @@
 #include "modules/handover/HandoverParticipantChecker.h"
 #include "modules/matching/MatchingController.h"
 #include "modules/exchange/ExchangeController.h"
+#include "modules/messaging/MessagingController.h"
+#include "modules/notifications/ExchangeNotificationBridge.h"
+#include "modules/notifications/NotificationController.h"
 #include "modules/wishlist_search/WishlistSearchController.h"
 
 namespace {
@@ -113,13 +116,18 @@ int main() {
     auto overdueJob =
         std::make_shared<jobs::OverdueHandoverJob>(handoverRepository, std::make_shared<jobs::LoggingDisputeOpener>());
 
-    // Stand-ins until the notification (Nujood) and handover (Lujain) modules exist.
-    auto exchangeNotifier = std::make_shared<exchange::PlaceholderExchangeNotifier>();
+    // Notifications (Nujood). The exchange module reports its changes through the bridge.
+    auto notificationService = std::make_shared<notifications::NotificationService>(
+        std::make_shared<notifications::PostgresNotificationRepository>(db));
+    auto exchangeNotifier = std::make_shared<notifications::ExchangeNotificationBridge>(notificationService);
+    // Stand-in until the handover module (Lujain) exists.
     auto handoverStatus = std::make_shared<exchange::PlaceholderHandoverStatus>();
     auto exchangeRepository = std::make_shared<exchange::PostgresExchangeRepository>(db);
     auto exchangeService = std::make_shared<exchange::ExchangeService>(exchangeRepository, catalogService,
                                                                        accountService, exchangeNotifier, handoverStatus);
     ParticipantFilter::setChecker(std::make_shared<exchange::ServiceParticipantChecker>(exchangeService));
+    auto messagingService = std::make_shared<messaging::MessagingService>(
+        std::make_shared<messaging::PostgresMessagingRepository>(db), exchangeService, notificationService);
 
     auto& app = drogon::app();
     if (std::filesystem::exists(config.drogonConfig)) {
@@ -136,6 +144,8 @@ int main() {
     overdueJob->start();
 
     app.registerController(std::make_shared<exchange::ExchangeController>(exchangeService));
+    app.registerController(std::make_shared<messaging::MessagingController>(messagingService));
+    app.registerController(std::make_shared<notifications::NotificationController>(notificationService));
 
     installHttpPolicy(config.frontendOrigin);
     jobs::startExpiryJob(app.getLoop(), std::make_shared<exchange::ReservationService>(exchangeRepository,
