@@ -56,6 +56,51 @@ paths:
           content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /auth/social/{provider}:
+    post:
+      tags: [auth]
+      summary: Demo only - sign in with Google, Microsoft or Apple
+      description: |
+        **Mocked.** There is no real Google, Microsoft or Apple behind this: whoever sends an
+        email address is signed in as the reader with that sign-in, or a new reader is created.
+        It exists so the sign-in buttons can be demonstrated, and must stay off anywhere real
+        readers use the app.
+
+        Answers 404 (as if the endpoint did not exist) unless the server runs with
+        `SOCIAL_SIGNIN_MODE=mock`. It never links to an existing account: an email that already
+        belongs to a reader who signed up another way gets 409. A reader created this way has
+        no password. Counts against the same per-IP limit as sign-up.
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string, enum: [google, microsoft, apple] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, displayName]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                displayName: { type: string, minLength: 2, maxLength: 40, description: Used only when the reader is created. }
+      responses:
+        '200':
+          description: Signed in. Sets the `sc_session` cookie.
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/CurrentUser' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
   /auth/login:
     post:
       tags: [auth]
