@@ -292,3 +292,65 @@ export interface Recommendation {
   reasons: string[];
 }
 export type RecommendationPage = Page<Recommendation>;
+
+// ---- Handover (meeting, time poll, handover codes) ----
+
+export interface MeetingPoint {
+  id: number;
+  name: string;
+  description: string;
+  area: MeetingArea;
+}
+
+export interface MeetingTimeOption {
+  id: string;
+  /** ISO-8601 UTC. */
+  startsAt: string;
+  votes: number;
+  votedByMe: boolean;
+  proposedByMe: boolean;
+}
+
+/** The meeting for one exchange, from the viewer's point of view. */
+export interface Meeting {
+  exchangeId: string;
+  meetingPoint: MeetingPoint | null;
+  /** Set once the meeting is confirmed. */
+  scheduledAt: string | null;
+  confirmed: boolean;
+  participantCount: number;
+  timeOptions: MeetingTimeOption[];
+}
+
+export type TransferStatus = 'PENDING' | 'COMPLETED' | 'OVERDUE';
+export type TransferRole = 'GIVER' | 'RECEIVER' | 'OBSERVER';
+/** PARTIAL: some books have changed hands and some have not. */
+export type HandoverState = 'PENDING' | 'PARTIAL' | 'COMPLETE';
+
+export interface HandoverTransfer {
+  id: string;
+  bookTitle: string;
+  bookAuthor: string;
+  /** "You" when the viewer is the giver. */
+  giverName: string;
+  /** "You" when the viewer is the receiver. */
+  receiverName: string;
+  role: TransferRole;
+  status: TransferStatus;
+  dueAt: string;
+  completedAt: string | null;
+}
+
+export interface HandoverStatus {
+  exchangeId: string;
+  state: HandoverState;
+  completedCount: number;
+  totalCount: number;
+  transfers: HandoverTransfer[];
+}
+
+/** The giver's one-time code. Shown once; the server keeps only a hash. */
+export interface IssuedCode {
+  code: string;
+  expiresAt: string;
+}
