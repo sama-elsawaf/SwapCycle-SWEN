@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -106,6 +107,7 @@ struct Exchange {
 struct ExchangeView {
     Exchange exchange;
     std::vector<accounts::OwnerSummary> readers;  // Same order as participants.
+    std::set<std::string> transferredCopyIds;     // Copies already handed over.
 };
 
 struct ExchangePage {
