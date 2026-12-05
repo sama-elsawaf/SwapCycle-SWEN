@@ -29,6 +29,7 @@ public:
 
     METHOD_LIST_BEGIN
     ADD_METHOD_TO(AccountController::registerUser, "/api/auth/register", drogon::Post);
+    ADD_METHOD_VIA_REGEX(AccountController::socialSignIn, "/api/auth/social/(google|microsoft|apple)", drogon::Post);
     ADD_METHOD_TO(AccountController::login, "/api/auth/login", drogon::Post);
     ADD_METHOD_TO(AccountController::logout, "/api/auth/logout", drogon::Post);
     ADD_METHOD_TO(AccountController::me, "/api/auth/me", drogon::Get, "AuthFilter");
@@ -41,6 +42,7 @@ public:
     METHOD_LIST_END
 
     drogon::Task<drogon::HttpResponsePtr> registerUser(drogon::HttpRequestPtr req);
+    drogon::Task<drogon::HttpResponsePtr> socialSignIn(drogon::HttpRequestPtr req, std::string provider);
     drogon::Task<drogon::HttpResponsePtr> login(drogon::HttpRequestPtr req);
     drogon::Task<drogon::HttpResponsePtr> logout(drogon::HttpRequestPtr req);
     drogon::Task<drogon::HttpResponsePtr> me(drogon::HttpRequestPtr req);

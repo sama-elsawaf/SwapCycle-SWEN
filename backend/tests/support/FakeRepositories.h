@@ -52,6 +52,20 @@ public:
         }
         co_return std::nullopt;
     }
+    std::map<std::string, std::string> socialIdentities;  // "PROVIDER|subject" -> user id.
+
+    drogon::Task<std::optional<accounts::User>> findBySocialIdentity(std::string provider, std::string subject) override {
+        const auto found = socialIdentities.find(provider + "|" + subject);
+        if (found == socialIdentities.end()) co_return std::nullopt;
+        co_return users.at(found->second);
+    }
+    drogon::Task<std::optional<accounts::User>> insertSocialUser(accounts::NewUser newUser, std::string provider,
+                                                                 std::string subject) override {
+        auto user = co_await insertUser(std::move(newUser));
+        if (!user) co_return std::nullopt;
+        socialIdentities[provider + "|" + subject] = user->id;
+        co_return user;
+    }
     drogon::Task<std::optional<accounts::User>> findById(std::string userId) override {
         const auto it = users.find(userId);
         if (it == users.end()) co_return std::nullopt;

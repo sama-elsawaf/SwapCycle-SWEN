@@ -160,6 +160,30 @@ drogon::Task<Session> AccountService::registerUser(std::string email, std::strin
     co_return startSession(std::move(*user));
 }
 
+drogon::Task<Session> AccountService::socialSignIn(SocialProvider provider, std::string email,
+                                                   std::string displayName) {
+    // Off by default; when off the endpoint looks like it does not exist.
+    if (!settings_.mockSocialSignIn) throw ApiError(ErrorCode::NotFound, "Not found.");
+
+    const auto address = validEmail(email);
+    const auto name = validDisplayName(displayName);
+    const std::string providerName(toString(provider));
+    // Stands in for the provider's own id for the person.
+    const auto subject = address;
+
+    if (auto known = co_await repository_->findBySocialIdentity(providerName, subject)) {
+        co_return startSession(std::move(*known));
+    }
+    constexpr const char* kTaken = "An account with this email already exists. Log in the way you signed up.";
+    if (co_await repository_->findByEmail(address)) throw ApiError(ErrorCode::Conflict, kTaken);
+
+    // No password: the hash is random and nobody knows what it is.
+    NewUser newUser{address, security::hashPassword(security::randomToken()), name, ""};
+    auto user = co_await repository_->insertSocialUser(std::move(newUser), providerName, subject);
+    if (!user) throw ApiError(ErrorCode::Conflict, kTaken);
+    co_return startSession(std::move(*user));
+}
+
 drogon::Task<Session> AccountService::login(std::string email, std::string password) {
     const auto normalised = normaliseEmail(email);
     if (normalised.empty() || password.empty() || normalised.size() > kMaxEmailLength ||

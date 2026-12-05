@@ -27,6 +27,9 @@ struct AccountSettings {
     // change made outside this server (e.g. a role change in SQL) takes to
     // end old sessions; logout and reset here take effect immediately.
     std::chrono::seconds sessionVersionCacheTtl = std::chrono::seconds(30);
+    // Demo only (SOCIAL_SIGNIN_MODE=mock). Lets anyone who types an e-mail address "sign in with Google, Microsoft
+    // or Apple" without any check by the provider, so it must stay off anywhere real readers use the app.
+    bool mockSocialSignIn = false;
 };
 
 // Delivers password-reset links. The real e-mail sender belongs to the
@@ -61,6 +64,10 @@ public:
     // always asks for it, other ways of joining may not).
     drogon::Task<Session> registerUser(std::string email, std::string password, std::string displayName,
                                        std::string dateOfBirth = "");
+    // Mocked "Sign in with Google / Microsoft / Apple" (see AccountSettings::mockSocialSignIn). Signs in the
+    // reader who used this provider and e-mail before, or creates one. It never links to an account that already
+    // exists (that would let anyone take over a reader by typing their e-mail). 404 when mock sign-in is off.
+    drogon::Task<Session> socialSignIn(SocialProvider provider, std::string email, std::string displayName);
     // Every failure throws the same UNAUTHORIZED "Invalid email or password".
     drogon::Task<Session> login(std::string email, std::string password);
 
