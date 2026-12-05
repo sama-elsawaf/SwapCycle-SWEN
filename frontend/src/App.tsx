@@ -10,6 +10,10 @@ import Register from './pages/auth/Register';
 import ResetPassword from './pages/auth/ResetPassword';
 import Welcome from './pages/auth/Welcome';
 import BookDetails from './pages/home/BookDetails';
+import ExchangeCompleted from './pages/handover/ExchangeCompleted';
+import HandoverConfirmation from './pages/handover/HandoverConfirmation';
+import MeetingArrangement from './pages/handover/MeetingArrangement';
+import TimePoll from './pages/handover/TimePoll';
 import Home from './pages/home/Home';
 import SearchResults from './pages/home/SearchResults';
 import AddBook from './pages/listings/AddBook';
@@ -81,6 +85,10 @@ export default function App() {
           <Route path="/wishlist/new" element={<AddWishItem />} />
           <Route path="/matches" element={<SuggestedMatches />} />
           <Route path="/matches/:matchId" element={<MatchDetails />} />
+          <Route path="/exchanges/:exchangeId/meeting" element={<MeetingArrangement />} />
+          <Route path="/exchanges/:exchangeId/meeting/times" element={<TimePoll />} />
+          <Route path="/exchanges/:exchangeId/handover" element={<HandoverConfirmation />} />
+          <Route path="/exchanges/:exchangeId/completed" element={<ExchangeCompleted />} />
           <Route path="/profile" element={<MyProfile />} />
           <Route path="/profile/edit" element={<EditProfile />} />
           <Route path="/profile/privacy" element={<PrivacySettings />} />
