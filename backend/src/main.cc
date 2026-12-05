@@ -12,9 +12,11 @@
 #include <string>
 
 #include "common/ApiError.h"
+#include "modules/notifications/ResetEmailSender.h"
 #include "common/Config.h"
 #include "jobs/MatchingJob.h"
 #include "jobs/ExpiryJob.h"
+#include "jobs/OverdueHandoverJob.h"
 #include "middleware/AuthFilter.h"
 #include "middleware/ParticipantFilter.h"
 #include "modules/accounts/AccountController.h"
@@ -95,7 +97,8 @@ int main() {
     const auto db = drogon::orm::DbClient::newPgClient(config.databaseUrl, static_cast<size_t>(config.dbPoolSize));
 
     auto accountService = std::make_shared<accounts::AccountService>(
-        std::make_shared<accounts::PostgresAccountRepository>(db), accountSettings);
+        std::make_shared<accounts::PostgresAccountRepository>(db), accountSettings,
+        notifications::makeResetSender(config.frontendOrigin));
     // Lets AuthFilter refuse sessions ended by logout, password reset or a role change.
     AuthFilter::setSessionValidator(std::make_shared<accounts::AccountSessionValidator>(accountService));
     auto catalogService = std::make_shared<catalog::CatalogService>(
