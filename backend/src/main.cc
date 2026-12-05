@@ -31,6 +31,7 @@
 #include "modules/notifications/ExchangeNotificationBridge.h"
 #include "modules/notifications/NotificationController.h"
 #include "modules/wishlist_search/WishlistSearchController.h"
+#include "modules/notifications/WantedBookAlerts.h"
 
 namespace {
 
@@ -132,6 +133,10 @@ int main() {
     auto messagingService = std::make_shared<messaging::MessagingService>(
         std::make_shared<messaging::PostgresMessagingRepository>(db),
         std::make_shared<messaging::ExchangeServiceChatExchanges>(exchangeService), notificationService);
+
+    // Wanted-book alerts (Nujood): readers hear when a book they wished for is listed.
+    catalogService->setListingListener(std::make_shared<notifications::WantedBookAlerts>(
+        [wishlistService] { return wishlistService->listOpenWishItems(); }, notificationService));
 
     auto& app = drogon::app();
     if (std::filesystem::exists(config.drogonConfig)) {

@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 
+#include "CatalogHooks.h"
 #include "CatalogRepository.h"
 #include "CatalogTypes.h"
 #include "modules/accounts/AccountService.h"
@@ -26,6 +27,9 @@ class CatalogService {
 public:
     CatalogService(std::shared_ptr<CatalogRepository> repository, std::shared_ptr<PhotoStore> photos,
                    std::shared_ptr<accounts::AccountService> accounts, CatalogLimits limits = {});
+
+    // Optional. Told about every new listing (used for wanted-book alerts). Set once at start-up.
+    void setListingListener(std::shared_ptr<ListingListener> listener) { listener_ = std::move(listener); }
 
     drogon::Task<ListingView> createListing(std::string ownerId, BookInput input);
     // Public view: only AVAILABLE or RESERVED copies; anything else is NOT_FOUND.
@@ -67,6 +71,7 @@ private:
     std::shared_ptr<PhotoStore> photos_;
     std::shared_ptr<accounts::AccountService> accounts_;
     CatalogLimits limits_;
+    std::shared_ptr<ListingListener> listener_;
 };
 
 }  // namespace swapcycle::catalog

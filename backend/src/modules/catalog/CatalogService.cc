@@ -1,5 +1,9 @@
 #include "CatalogService.h"
 
+#include <trantor/utils/Logger.h>
+
+#include <exception>
+
 #include <sodium.h>
 
 #include <algorithm>
@@ -136,6 +140,14 @@ drogon::Task<ListingView> CatalogService::createListing(std::string ownerId, Boo
     const std::optional<int> ownerArea = owner.meetingArea ? std::optional<int>(owner.meetingArea->id) : std::nullopt;
     auto valid = co_await validated(std::move(input), ownerArea);
     auto copy = co_await repository_->createListing(std::move(ownerId), std::move(valid));
+    if (listener_) {
+        try {
+            co_await listener_->listingCreated(copy);
+        } catch (const std::exception& error) {
+            // An alert that fails must never undo the new listing.
+            LOG_ERROR << "Listing listener failed: " << error.what();
+        }
+    }
     co_return co_await toView(std::move(copy));
 }
 
