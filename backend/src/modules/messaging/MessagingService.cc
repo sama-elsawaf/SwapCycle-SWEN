@@ -22,7 +22,7 @@ bool isChatOpen(const std::string& status) {
 }  // namespace
 
 MessagingService::MessagingService(std::shared_ptr<MessagingRepository> repository,
-                                   std::shared_ptr<exchange::ExchangeService> exchanges,
+                                   std::shared_ptr<ChatExchanges> exchanges,
                                    std::shared_ptr<notifications::NotificationService> notifications)
     : repository_(std::move(repository)), exchanges_(std::move(exchanges)), notifications_(std::move(notifications)) {}
 
@@ -49,7 +49,7 @@ drogon::Task<Message> MessagingService::send(std::string userId, std::string exc
 
     // NOT_FOUND unless the reader takes part; also gives us the other readers.
     const auto view = co_await exchanges_->get(userId, exchangeId);
-    if (!isChatOpen(view.exchange.status)) {
+    if (!isChatOpen(view.status)) {
         throw ApiError(ErrorCode::Conflict, "This exchange is closed, so the chat is read-only.");
     }
 
@@ -63,7 +63,7 @@ drogon::Task<Message> MessagingService::send(std::string userId, std::string exc
     for (const auto& reader : view.readers) {
         if (reader.id == userId) continue;
         try {
-            co_await notifications_->messageReceived(reader.id, view.exchange.id, message.senderName);
+            co_await notifications_->messageReceived(reader.id, view.id, message.senderName);
         } catch (const std::exception& error) {
             // The message is saved; a failed alert must not turn that into an error.
             LOG_ERROR << "New-message alert failed: " << error.what();

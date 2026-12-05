@@ -118,7 +118,8 @@ int main() {
                                                                        accountService, exchangeNotifier, handoverStatus);
     ParticipantFilter::setChecker(std::make_shared<exchange::ServiceParticipantChecker>(exchangeService));
     auto messagingService = std::make_shared<messaging::MessagingService>(
-        std::make_shared<messaging::PostgresMessagingRepository>(db), exchangeService, notificationService);
+        std::make_shared<messaging::PostgresMessagingRepository>(db),
+        std::make_shared<messaging::ExchangeServiceChatExchanges>(exchangeService), notificationService);
 
     auto& app = drogon::app();
     if (std::filesystem::exists(config.drogonConfig)) {

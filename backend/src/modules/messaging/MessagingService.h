@@ -14,9 +14,9 @@
 #include <memory>
 #include <string>
 
+#include "MessagingExchanges.h"
 #include "MessagingRepository.h"
 #include "MessagingTypes.h"
-#include "modules/exchange/ExchangeService.h"
 #include "modules/notifications/NotificationService.h"
 
 namespace swapcycle::messaging {
@@ -27,7 +27,7 @@ inline constexpr int kMaxMessagesPerWindow = 20;
 class MessagingService {
 public:
     MessagingService(std::shared_ptr<MessagingRepository> repository,
-                     std::shared_ptr<exchange::ExchangeService> exchanges,
+                     std::shared_ptr<ChatExchanges> exchanges,
                      std::shared_ptr<notifications::NotificationService> notifications);
 
     // NOT_FOUND unless the reader takes part in the exchange. Newest first.
@@ -36,7 +36,7 @@ public:
 
 private:
     std::shared_ptr<MessagingRepository> repository_;
-    std::shared_ptr<exchange::ExchangeService> exchanges_;
+    std::shared_ptr<ChatExchanges> exchanges_;
     std::shared_ptr<notifications::NotificationService> notifications_;
 };
 
