@@ -2,7 +2,7 @@ import { createContext, useCallback, useEffect, useMemo, useState, type ReactNod
 
 import * as authApi from '../api/auth';
 import { setUnauthorizedHandler } from '../api/client';
-import type { CurrentUser, ProfileUpdate, RegisterRequest } from '../types';
+import type { CurrentUser, ProfileUpdate, RegisterRequest, SocialProvider, SocialSignInRequest } from '../types';
 import { isUnauthorized } from '../utils/errors';
 import { clearStoredData } from '../utils/storage';
 
@@ -21,6 +21,8 @@ export interface AuthContextValue {
   user: CurrentUser | null;
   login: (email: string, password: string) => Promise<CurrentUser>;
   register: (input: RegisterRequest) => Promise<CurrentUser>;
+  /** Demo only (mocked sign-in with Google, Microsoft or Apple). */
+  socialSignIn: (provider: SocialProvider, input: SocialSignInRequest) => Promise<CurrentUser>;
   logout: () => Promise<void>;
   updateProfile: (update: ProfileUpdate) => Promise<CurrentUser>;
   refresh: () => Promise<void>;
@@ -75,6 +77,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [signedIn],
   );
 
+  const socialSignIn = useCallback(
+    async (provider: SocialProvider, input: SocialSignInRequest) => signedIn(await authApi.socialSignIn(provider, input)),
+    [signedIn],
+  );
+
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -90,8 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, login, register, logout, updateProfile, refresh }),
-    [status, user, login, register, logout, updateProfile, refresh],
+    () => ({ status, user, login, register, socialSignIn, logout, updateProfile, refresh }),
+    [status, user, login, register, socialSignIn, logout, updateProfile, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

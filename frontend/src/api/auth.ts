@@ -9,11 +9,29 @@ import type {
   ProfileUpdate,
   PublicProfile,
   RegisterRequest,
+  SocialProvider,
+  SocialSignInRequest,
 } from './types';
 
 /** Create an account and start a session (the server sets the cookie). */
 export function register(input: RegisterRequest, signal?: AbortSignal): Promise<CurrentUser> {
   return api.post<CurrentUser>('/auth/register', { body: input, signal });
+}
+
+/**
+ * Demo only: "Sign in with Google / Microsoft / Apple". There is no real provider behind it, and the
+ * server answers 404 unless it runs in mock mode. A 401 or 404 here is an answer, not an expired session.
+ */
+export function socialSignIn(
+  provider: SocialProvider,
+  input: SocialSignInRequest,
+  signal?: AbortSignal,
+): Promise<CurrentUser> {
+  return api.post<CurrentUser>(`/auth/social/${seg(provider)}`, {
+    body: input,
+    signal,
+    skipUnauthorizedHandler: true,
+  });
 }
 
 /**
