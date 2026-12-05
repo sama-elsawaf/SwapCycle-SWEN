@@ -45,6 +45,17 @@ TEST_F(AccountServiceTest, RegisterValidatesInput) {
     expectApiError(service->registerUser("sara@example.com", std::string(129, 'x'), "Sara"),
                    ErrorCode::ValidationFailed);
 }
+TEST_F(AccountServiceTest, RegisterChecksDateOfBirth) {
+    // Old enough, and no date at all (other ways of joining).
+    EXPECT_NO_THROW(drogon::sync_wait(service->registerUser("old@example.com", "password123", "Olive", "2000-02-29")));
+    EXPECT_NO_THROW(drogon::sync_wait(service->registerUser("none@example.com", "password123", "Nora")));
+
+    // Too young, in the future, not a real date, wrong format.
+    expectApiError(service->registerUser("a@example.com", "password123", "Amal", "2020-01-01"), ErrorCode::ValidationFailed);
+    expectApiError(service->registerUser("b@example.com", "password123", "Bina", "2999-01-01"), ErrorCode::ValidationFailed);
+    expectApiError(service->registerUser("c@example.com", "password123", "Cara", "2001-02-30"), ErrorCode::ValidationFailed);
+    expectApiError(service->registerUser("d@example.com", "password123", "Dina", "01/02/2001"), ErrorCode::ValidationFailed);
+}
 
 TEST_F(AccountServiceTest, EmailsWithControlCharactersAreRejected) {
     // PostgreSQL text stops at "\0", so these would be stored or looked up as a different address.

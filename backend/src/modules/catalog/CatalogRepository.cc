@@ -1,8 +1,9 @@
 #include "CatalogRepository.h"
 
-#include <coroutine>
 #include <fstream>
 #include <stdexcept>
+
+#include "common/CommitAwaiter.h"
 
 namespace swapcycle::catalog {
 
@@ -47,28 +48,6 @@ constexpr const char* kDescriptionCte = R"SQL(
         RETURNING id
     )
 )SQL";
-
-// Awaits the COMMIT of a transaction (sent when its last reference is
-// released), so later reads on any connection see its changes.
-class CommitAwaiter {
-public:
-    explicit CommitAwaiter(std::shared_ptr<drogon::orm::Transaction> transaction)
-        : transaction_(std::move(transaction)) {}
-
-    bool await_ready() const noexcept { return false; }
-    void await_suspend(std::coroutine_handle<> handle) {
-        transaction_->setCommitCallback([this, handle](bool committed) {
-            committed_ = committed;
-            handle.resume();
-        });
-        transaction_.reset();
-    }
-    bool await_resume() const noexcept { return committed_; }
-
-private:
-    std::shared_ptr<drogon::orm::Transaction> transaction_;
-    bool committed_ = false;
-};
 
 BookCopy copyFromRow(const Row& row) {
     BookCopy copy;
@@ -246,7 +225,7 @@ drogon::Task<bool> PostgresCatalogRepository::insertPhoto(Photo photo, int maxPe
         "WHERE (SELECT count(*) FROM book_photos WHERE copy_id = $2::uuid AND deleted_at IS NULL) < $5::int",
         photo.id, photo.copyId, photo.contentType, static_cast<int>(photo.byteSize), maxPerCopy);
     const bool added = inserted.affectedRows() == 1;
-    const bool committed = co_await CommitAwaiter(std::move(transaction));
+    const bool committed = co_await common::CommitAwaiter(std::move(transaction));
     if (!committed) throw std::runtime_error("photo insert did not commit");
     co_return added;
 }

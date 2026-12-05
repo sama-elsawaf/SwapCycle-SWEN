@@ -115,6 +115,7 @@ describe('Register', () => {
     renderAt('/register');
     await userEvent.type(screen.getByLabelText('Display name'), 'Sara');
     await userEvent.type(screen.getByLabelText('Email'), 'sara@example.com');
+    await userEvent.type(screen.getByLabelText('Date of birth'), '2000-01-15');
     await userEvent.type(screen.getByLabelText('Password'), 'short');
     await userEvent.click(screen.getByRole('button', { name: 'Sign Up' }));
     expect(screen.getByText('Password must be at least 8 characters.')).toBeInTheDocument();
@@ -127,6 +128,7 @@ describe('Register', () => {
         displayName: 'Sara',
         email: 'sara@example.com',
         password: 'short-and-longer',
+        dateOfBirth: '2000-01-15',
       }),
     );
   });

@@ -21,6 +21,7 @@ using common::ErrorCode;
 constexpr std::size_t kMaxEmailLength = 254;
 constexpr std::size_t kMinDisplayName = 2;
 constexpr std::size_t kMaxDisplayName = 40;
+constexpr int kMinimumAge = 16;
 constexpr const char* kInvalidCredentials = "Invalid email or password";
 
 [[noreturn]] void invalid(const std::string& message) {
@@ -77,6 +78,39 @@ std::string validEmail(std::string_view raw) {
     if (email.size() > kMaxEmailLength || !looksLikeEmail(email)) invalid("Enter a valid email address.");
     return email;
 }
+bool isRealDate(int year, int month, int day) {
+    static const int daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (year < 1900 || month < 1 || month > 12 || day < 1) return false;
+    const bool leapYear = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    return day <= (month == 2 && leapYear ? 29 : daysInMonth[month - 1]);
+}
+
+// "YYYY-MM-DD" only, a real date, and the reader must be at least kMinimumAge
+// today. Empty means "not given" and comes back empty.
+std::string validDateOfBirth(std::string_view raw) {
+    const auto text = trim(raw);
+    if (text.empty()) return {};
+
+    bool shapeOk = text.size() == 10;
+    for (std::size_t i = 0; shapeOk && i < text.size(); ++i) {
+        shapeOk = (i == 4 || i == 7) ? text[i] == '-' : std::isdigit(static_cast<unsigned char>(text[i])) != 0;
+    }
+    if (!shapeOk) invalid("Enter your date of birth as YYYY-MM-DD.");
+
+    const int year = std::stoi(text.substr(0, 4));
+    const int month = std::stoi(text.substr(5, 2));
+    const int day = std::stoi(text.substr(8, 2));
+    if (!isRealDate(year, month, day)) invalid("Enter a real date of birth.");
+
+    const std::time_t now = std::time(nullptr);
+    std::tm today{};
+    gmtime_r(&now, &today);
+    int age = (today.tm_year + 1900) - year;
+    const int todayMonth = today.tm_mon + 1;
+    if (todayMonth < month || (todayMonth == month && today.tm_mday < day)) --age;
+    if (age < kMinimumAge) invalid("You must be at least " + std::to_string(kMinimumAge) + " to sign up.");
+    return text;
+}
 
 void validateInterests(const std::vector<std::string>& interests) {
     if (interests.size() > kInterestCategories.size()) invalid("Too many interests.");
@@ -116,8 +150,8 @@ Session AccountService::startSession(User user) const {
 }
 
 drogon::Task<Session> AccountService::registerUser(std::string email, std::string password,
-                                                   std::string displayName) {
-    NewUser newUser{validEmail(email), "", validDisplayName(displayName)};
+                                                   std::string displayName, std::string dateOfBirth) {
+    NewUser newUser{validEmail(email), "", validDisplayName(displayName), validDateOfBirth(dateOfBirth)};
     validatePassword(password);
     newUser.passwordHash = security::hashPassword(password);
 

@@ -90,8 +90,12 @@ drogon::Task<HttpResponsePtr> AccountController::registerUser(HttpRequestPtr req
     try {
         enforceLimit(registerPerIp_, ipKey);
         const auto& body = jsonBody(req);
+        const auto dateOfBirth = stringField(body, "dateOfBirth");
+        if (dateOfBirth.empty()) {
+            throw ApiError(ErrorCode::ValidationFailed, "Enter your date of birth.");
+        }
         const auto session = co_await service_->registerUser(stringField(body, "email"), stringField(body, "password"),
-                                                             stringField(body, "displayName"));
+                                                             stringField(body, "displayName"), dateOfBirth);
         auto resp = common::dataResponse(toCurrentUserJson(session.user), drogon::k201Created);
         setSessionCookie(resp, session);
         co_return resp;

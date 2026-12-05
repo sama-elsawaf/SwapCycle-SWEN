@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useWishlist } from '../../hooks/useWishlist';
 import type { WishItem, WishItemUpdate, WishPriority } from '../../types';
 import { WISH_PRIORITY_OPTIONS } from '../../utils/constants';
@@ -33,6 +34,7 @@ export default function WishList() {
   const location = useLocation();
   const { items, error, loading, remove, update } = useWishlist();
   const [busy, setBusy] = useState<string>();
+  const [pendingRemove, setPendingRemove] = useState<WishItem>();
   const [actionError, setActionError] = useState<string>();
   const added = (location.state as { added?: boolean } | null)?.added;
 
@@ -90,7 +92,7 @@ export default function WishList() {
               variant="ghost"
               disabled={disabled}
               aria-label={`Remove ${name} from wish list`}
-              onClick={() => run(item, () => remove(item.id))}
+              onClick={() => setPendingRemove(item)}
             >
               Remove
             </Button>
@@ -180,6 +182,20 @@ export default function WishList() {
           </section>
         )}
       </div>
+
+      <ConfirmDialog
+        open={pendingRemove !== undefined}
+        title="Remove from your wish list?"
+        message={`“${pendingRemove ? itemName(pendingRemove) : ''}” will be taken off your wish list. You can add it again later.`}
+        confirmLabel="Remove"
+        cancelLabel="Keep it"
+        onCancel={() => setPendingRemove(undefined)}
+        onConfirm={() => {
+          const item = pendingRemove;
+          setPendingRemove(undefined);
+          if (item) void run(item, () => remove(item.id));
+        }}
+      />
     </div>
   );
 }

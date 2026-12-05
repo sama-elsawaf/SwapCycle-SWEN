@@ -94,7 +94,13 @@ export default function BookDetails() {
           ) : (
             <p className="rounded-card border border-soft bg-white p-4 text-sm text-slate">
               {user ? (
-                'Exchange offers are coming soon. Add books to your wish list and SwapCycle will match you.'
+                book.status === 'AVAILABLE' ? (
+                  <Link to={`/exchanges/new?want=${book.id}`} className={linkClass}>
+                    Offer a swap for this book
+                  </Link>
+                ) : (
+                  'This book is held for another exchange right now.'
+                )
               ) : (
                 <>
                   <Link to="/login" className={linkClass}>

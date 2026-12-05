@@ -2,14 +2,14 @@ import { createContext, useCallback, useEffect, useMemo, useState, type ReactNod
 
 import * as authApi from '../api/auth';
 import { setUnauthorizedHandler } from '../api/client';
-import type { CurrentUser, ProfileUpdate } from '../types';
+import type { CurrentUser, ProfileUpdate, RegisterRequest } from '../types';
 import { isUnauthorized } from '../utils/errors';
 import { clearStoredData } from '../utils/storage';
 
 // The session itself lives in an httpOnly cookie the browser sends for us;
 // nothing about it is stored in JavaScript. This context only remembers who
 // the server says is logged in.
-//
+//async (input: { email: string; password: string; displayName: string }) =>
 // Logging out also wipes the conveniences kept on this device (recent
 // searches, saved filters, form drafts), so the next person on a shared
 // computer starts clean.
@@ -20,7 +20,7 @@ export interface AuthContextValue {
   status: AuthStatus;
   user: CurrentUser | null;
   login: (email: string, password: string) => Promise<CurrentUser>;
-  register: (input: { email: string; password: string; displayName: string }) => Promise<CurrentUser>;
+  register: (input: RegisterRequest) => Promise<CurrentUser>;
   logout: () => Promise<void>;
   updateProfile: (update: ProfileUpdate) => Promise<CurrentUser>;
   refresh: () => Promise<void>;
@@ -70,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const register = useCallback(
-    async (input: { email: string; password: string; displayName: string }) =>
+    async (input: RegisterRequest) =>
       signedIn(await authApi.register(input)),
     [signedIn],
   );

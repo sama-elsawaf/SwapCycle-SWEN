@@ -86,6 +86,7 @@ export interface RegisterRequest {
   email: string;
   password: string;
   displayName: string;
+  dateOfBirth: string; // YYYY-MM-DD
 }
 
 export interface LoginRequest {
