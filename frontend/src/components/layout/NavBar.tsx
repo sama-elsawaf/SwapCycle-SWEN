@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom';
 
 import { useAuth } from '../../hooks/useAuth';
+import NotificationsNavLink from './NotificationsNavLink';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   'rounded-full px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-deep ' +
@@ -35,6 +36,7 @@ export default function NavBar() {
             <NavLink to="/matches" className={linkClass}>
               Swaps
             </NavLink>
+            <NotificationsNavLink className={linkClass} />
             <NavLink to="/profile" className={linkClass}>
               {user.displayName}
             </NavLink>

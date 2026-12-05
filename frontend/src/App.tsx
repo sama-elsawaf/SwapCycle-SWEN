@@ -24,6 +24,8 @@ import SuggestedMatches from './pages/matches/SuggestedMatches';
 import CreateOffer from './pages/exchanges/CreateOffer';
 import ExchangePage from './pages/exchanges/ExchangePage';
 import MyExchanges from './pages/exchanges/MyExchanges';
+import ExchangeChat from './pages/chat/ExchangeChat';
+import Notifications from './pages/notifications/Notifications';
 import { LoadingState } from './pages/PageParts';
 import EditProfile from './pages/profile/EditProfile';
 import MyProfile from './pages/profile/MyProfile';
@@ -87,6 +89,8 @@ export default function App() {
           <Route path="/exchanges" element={<MyExchanges />} />
           <Route path="/exchanges/new" element={<CreateOffer />} />
           <Route path="/exchanges/:exchangeId" element={<ExchangePage />} />
+          <Route path="/exchanges/:exchangeId/chat" element={<ExchangeChat />} />
+          <Route path="/notifications" element={<Notifications />} />
           <Route path="/wishlist" element={<WishList />} />
           <Route path="/wishlist/new" element={<AddWishItem />} />
           <Route path="/matches" element={<SuggestedMatches />} />
