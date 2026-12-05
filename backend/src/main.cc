@@ -14,7 +14,9 @@
 #include "common/ApiError.h"
 #include "common/Config.h"
 #include "jobs/MatchingJob.h"
+#include "modules/notifications/MatchNotificationBridge.h"
 #include "jobs/ExpiryJob.h"
+#include "jobs/OverdueHandoverJob.h"
 #include "middleware/AuthFilter.h"
 #include "middleware/ParticipantFilter.h"
 #include "modules/accounts/AccountController.h"
@@ -105,9 +107,6 @@ int main() {
         std::make_shared<wishlist_search::PostgresWishlistSearchRepository>(db), catalogService);
     auto matchingService =
         std::make_shared<matching::MatchingService>(catalogService, wishlistService, accountService);
-    auto matchingJob = std::make_shared<jobs::MatchingJob>(
-        matchingService, std::make_shared<matching::PostgresMatchingRepository>(db),
-        std::make_shared<jobs::LoggingMatchNotifier>(), std::chrono::seconds(config.matchingIntervalSeconds));
     auto handoverRepository = std::make_shared<handover::PostgresHandoverRepository>(db);
     auto handoverService = std::make_shared<handover::HandoverService>(handoverRepository);
     auto transferService = std::make_shared<handover::TransferService>(handoverRepository);
@@ -120,6 +119,10 @@ int main() {
     auto notificationService = std::make_shared<notifications::NotificationService>(
         std::make_shared<notifications::PostgresNotificationRepository>(db));
     auto exchangeNotifier = std::make_shared<notifications::ExchangeNotificationBridge>(notificationService);
+    // New-match alerts (Nujood). Created here because they need the notification service.
+    auto matchingJob = std::make_shared<jobs::MatchingJob>(
+        matchingService, std::make_shared<matching::PostgresMatchingRepository>(db),
+        std::make_shared<notifications::MatchNotificationBridge>(notificationService), std::chrono::seconds(config.matchingIntervalSeconds));
     // Stand-in until the handover module (Lujain) exists.
     auto handoverStatus = std::make_shared<exchange::PlaceholderHandoverStatus>();
     auto exchangeRepository = std::make_shared<exchange::PostgresExchangeRepository>(db);
