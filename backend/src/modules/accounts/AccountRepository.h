@@ -27,6 +27,13 @@ public:
     // Returns nullopt if the email is already registered.
     virtual drogon::Task<std::optional<User>> insertUser(NewUser user) = 0;
 
+    // The reader who signed in this way before, if any.
+    virtual drogon::Task<std::optional<User>> findBySocialIdentity(std::string provider, std::string subject) = 0;
+    // Creates the reader and links the sign-in identity together, or nothing at all.
+    // Returns nullopt if the email is already registered.
+    virtual drogon::Task<std::optional<User>> insertSocialUser(NewUser user, std::string provider,
+                                                               std::string subject) = 0;
+
     // Applies the update (profile fields and interests) in one transaction.
     virtual drogon::Task<void> updateProfile(std::string userId, ProfileUpdate update) = 0;
 
@@ -60,6 +67,9 @@ public:
     drogon::Task<std::optional<User>> findById(std::string userId) override;
     drogon::Task<std::vector<User>> findByIds(std::vector<std::string> userIds) override;
     drogon::Task<std::optional<User>> insertUser(NewUser user) override;
+    drogon::Task<std::optional<User>> findBySocialIdentity(std::string provider, std::string subject) override;
+    drogon::Task<std::optional<User>> insertSocialUser(NewUser user, std::string provider,
+                                                       std::string subject) override;
     drogon::Task<void> updateProfile(std::string userId, ProfileUpdate update) override;
     drogon::Task<std::vector<MeetingArea>> listMeetingAreas() override;
     drogon::Task<void> insertResetToken(std::string userId, std::string tokenHash,

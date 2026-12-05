@@ -7,6 +7,7 @@ import { useAuth } from './hooks/useAuth';
 import Login from './pages/auth/Login';
 import Onboarding from './pages/auth/Onboarding';
 import Register from './pages/auth/Register';
+import SocialSignIn from './pages/auth/SocialSignIn';
 import ResetPassword from './pages/auth/ResetPassword';
 import Welcome from './pages/auth/Welcome';
 import BookDetails from './pages/home/BookDetails';
@@ -60,6 +61,7 @@ export default function App() {
       <Route element={<GuestOnly />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/auth/:provider" element={<SocialSignIn />} />
       </Route>
       <Route path="/reset-password" element={<ResetPassword />} />
 

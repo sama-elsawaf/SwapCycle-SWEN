@@ -89,6 +89,14 @@ export interface RegisterRequest {
   dateOfBirth: string; // YYYY-MM-DD
 }
 
+/** Demo only: the sign-in buttons are mocked (see POST /auth/social/{provider}). */
+export type SocialProvider = 'google' | 'microsoft' | 'apple';
+
+export interface SocialSignInRequest {
+  email: string;
+  displayName: string;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;

@@ -10,11 +10,13 @@ import { apiError, makeUser } from '../../utils/testHelpers';
 import Login from './Login';
 import Onboarding from './Onboarding';
 import Register from './Register';
+import SocialSignIn from './SocialSignIn';
 
 vi.mock('../../api/auth', () => ({
   getCurrentUser: vi.fn(),
   login: vi.fn(),
   register: vi.fn(),
+  socialSignIn: vi.fn(),
   logout: vi.fn(),
   updateProfile: vi.fn(),
   listMeetingAreas: vi.fn(),
@@ -29,6 +31,7 @@ function renderAt(path: string, state?: unknown) {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/auth/:provider" element={<SocialSignIn />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/home" element={<p>home page</p>} />
           <Route path="/books/new" element={<p>add book page</p>} />
@@ -103,9 +106,70 @@ describe('Login', () => {
     expect(screen.getByRole('button', { name: 'Hide password' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('shows social sign-in as not yet available', () => {
+  it('links the Google, Apple and Microsoft buttons to the demo sign-in', () => {
     renderAt('/login');
-    expect(screen.getByRole('button', { name: /Google \(coming soon\)/ })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', '/auth/google');
+    expect(screen.getByRole('link', { name: 'Continue with Apple' })).toHaveAttribute('href', '/auth/apple');
+    expect(screen.getByRole('link', { name: 'Continue with Microsoft' })).toHaveAttribute('href', '/auth/microsoft');
+  });
+});
+
+describe('SocialSignIn (demo)', () => {
+  it('says it is a demo and signs in with the typed email', async () => {
+    api.socialSignIn.mockResolvedValue(makeUser({ onboardingCompleted: true }));
+    renderAt('/auth/google');
+    expect(screen.getByRole('heading', { name: 'Continue with Google' })).toBeInTheDocument();
+    expect(screen.getByText(/nothing is sent to Google/)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Google email'), 'sara@example.com');
+    await userEvent.type(screen.getByLabelText('Name'), 'Sara');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await waitFor(() =>
+      expect(api.socialSignIn).toHaveBeenCalledWith('google', { email: 'sara@example.com', displayName: 'Sara' }),
+    );
+    expect(await screen.findByText('home page')).toBeInTheDocument();
+  });
+
+  it('sends a first-time reader to onboarding', async () => {
+    api.socialSignIn.mockResolvedValue(makeUser({ onboardingCompleted: false }));
+    renderAt('/auth/apple');
+    await userEvent.type(screen.getByLabelText('Apple email'), 'new@example.com');
+    await userEvent.type(screen.getByLabelText('Name'), 'Newcomer');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('heading', { name: /interests|reading/i })).toBeInTheDocument();
+  });
+
+  it('checks the fields before calling the server', async () => {
+    renderAt('/auth/microsoft');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('Enter your email address.')).toBeInTheDocument();
+    expect(api.socialSignIn).not.toHaveBeenCalled();
+  });
+
+  it('says so when sign-in with a provider is switched off on the server', async () => {
+    api.socialSignIn.mockRejectedValue(apiError(404, 'NOT_FOUND', 'Not found.'));
+    renderAt('/auth/google');
+    await userEvent.type(screen.getByLabelText('Google email'), 'sara@example.com');
+    await userEvent.type(screen.getByLabelText('Name'), 'Sara');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('not available right now');
+  });
+
+  it('shows the server message when the email belongs to a password account', async () => {
+    api.socialSignIn.mockRejectedValue(
+      apiError(409, 'CONFLICT', 'An account with this email already exists. Log in the way you signed up.'),
+    );
+    renderAt('/auth/google');
+    await userEvent.type(screen.getByLabelText('Google email'), 'sara@example.com');
+    await userEvent.type(screen.getByLabelText('Name'), 'Sara');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('already exists');
+  });
+
+  it('sends an unknown provider back to log in', () => {
+    renderAt('/auth/facebook');
+    expect(screen.getByRole('heading', { name: 'Welcome Back' })).toBeInTheDocument();
   });
 });
 

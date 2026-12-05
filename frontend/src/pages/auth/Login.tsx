@@ -10,9 +10,12 @@ import { validateEmail } from '../../utils/validation';
 import { Alert, BackLink, linkClass } from '../PageParts';
 import { EyeIcon, Leaf, LockIcon, MailIcon } from './AuthDecor';
 
-// Social sign-in is planned for later; the buttons are shown (as in the
-// design) but disabled until the backend supports it.
-const SOCIAL_PROVIDERS = ['Google', 'Apple', 'Microsoft'] as const;
+// The Google, Apple and Microsoft buttons lead to a demo sign-in page (see SocialSignIn).
+const SOCIAL_PROVIDERS = [
+  { id: 'google', name: 'Google' },
+  { id: 'apple', name: 'Apple' },
+  { id: 'microsoft', name: 'Microsoft' },
+] as const;
 
 export default function Login() {
   const { login } = useAuth();
@@ -120,16 +123,18 @@ export default function Login() {
         </div>
         <div className="grid grid-cols-3 gap-3">
           {SOCIAL_PROVIDERS.map((provider) => (
-            <button
-              key={provider}
-              type="button"
-              disabled
-              title="Coming soon"
-              aria-label={`Continue with ${provider} (coming soon)`}
-              className="h-14 cursor-not-allowed rounded-card border border-soft bg-white text-sm font-medium text-slate"
+            <Link
+              key={provider.id}
+              to={`/auth/${provider.id}`}
+              aria-label={`Continue with ${provider.name}`}
+              className={
+                'flex h-14 items-center justify-center rounded-card border border-soft bg-white text-sm font-medium ' +
+                'text-navy hover:bg-pink-light focus-visible:outline focus-visible:outline-2 ' +
+                'focus-visible:outline-offset-2 focus-visible:outline-rose-deep'
+              }
             >
-              {provider}
-            </button>
+              {provider.name}
+            </Link>
           ))}
         </div>
 

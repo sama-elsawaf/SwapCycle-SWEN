@@ -121,4 +121,20 @@ ProfileUpdate parseProfileUpdate(const Json::Value& body) {
     return update;
 }
 
+std::string_view toString(SocialProvider provider) {
+    switch (provider) {
+        case SocialProvider::Google: return "GOOGLE";
+        case SocialProvider::Microsoft: return "MICROSOFT";
+        case SocialProvider::Apple: return "APPLE";
+    }
+    return "GOOGLE";
+}
+
+std::optional<SocialProvider> socialProviderFromString(std::string_view value) {
+    if (value == "google") return SocialProvider::Google;
+    if (value == "microsoft") return SocialProvider::Microsoft;
+    if (value == "apple") return SocialProvider::Apple;
+    return std::nullopt;
+}
+
 }  // namespace swapcycle::accounts

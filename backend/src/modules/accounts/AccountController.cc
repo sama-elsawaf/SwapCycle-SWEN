@@ -125,6 +125,25 @@ drogon::Task<HttpResponsePtr> AccountController::login(HttpRequestPtr req) {
     }
 }
 
+// Demo only: "Sign in with Google / Microsoft / Apple" without a real provider. A 404 unless
+// SOCIAL_SIGNIN_MODE=mock. Counts against the same per-IP limit as sign-up.
+drogon::Task<HttpResponsePtr> AccountController::socialSignIn(HttpRequestPtr req, std::string provider) {
+    const auto ipKey = req->peerAddr().toIp();
+    try {
+        enforceLimit(registerPerIp_, ipKey);
+        const auto& body = jsonBody(req);
+        const auto parsed = socialProviderFromString(provider);  // The route only matches the three names.
+        if (!parsed) throw ApiError(ErrorCode::NotFound, "Not found.");
+        const auto session = co_await service_->socialSignIn(*parsed, stringField(body, "email"),
+                                                             stringField(body, "displayName"));
+        auto resp = common::dataResponse(toCurrentUserJson(session.user));
+        setSessionCookie(resp, session);
+        co_return resp;
+    } catch (const std::exception& error) {
+        co_return rateLimitAware(error, registerPerIp_, ipKey);
+    }
+}
+
 // Ends every session of the account, then clears the cookie. Always 204:
 // logging out with a missing or stale cookie is not an error.
 drogon::Task<HttpResponsePtr> AccountController::logout(HttpRequestPtr req) {

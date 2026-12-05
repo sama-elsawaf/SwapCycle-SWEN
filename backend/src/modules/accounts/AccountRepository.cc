@@ -73,6 +73,28 @@ drogon::Task<std::optional<User>> PostgresAccountRepository::findByEmail(std::st
     co_return userFromRow(result[0]);
 }
 
+drogon::Task<std::optional<User>> PostgresAccountRepository::findBySocialIdentity(std::string provider,
+                                                                                   std::string subject) {
+    const auto result = co_await db_->execSqlCoro(
+        "SELECT user_id::text AS id FROM social_identities WHERE provider = $1 AND provider_subject = $2", provider,
+        subject);
+    if (result.empty()) co_return std::nullopt;
+    co_return co_await findById(result[0]["id"].as<std::string>());
+}
+
+drogon::Task<std::optional<User>> PostgresAccountRepository::insertSocialUser(NewUser user, std::string provider,
+                                                                               std::string subject) {
+    // One statement: the reader and the sign-in identity are created together, or neither is.
+    const auto inserted = co_await db_->execSqlCoro(
+        "WITH new_user AS (INSERT INTO users (email, password_hash, display_name) VALUES ($1, $2, $3) "
+        "ON CONFLICT (email) DO NOTHING RETURNING id) "
+        "INSERT INTO social_identities (provider, provider_subject, user_id) SELECT $4, $5, id FROM new_user "
+        "RETURNING user_id::text AS id",
+        user.email, user.passwordHash, user.displayName, provider, subject);
+    if (inserted.empty()) co_return std::nullopt;
+    co_return co_await findById(inserted[0]["id"].as<std::string>());
+}
+
 drogon::Task<std::optional<User>> PostgresAccountRepository::findById(std::string userId) {
     const auto result = co_await db_->execSqlCoro(std::string(kUserSelect) + " WHERE u.id = $1::uuid", userId);
     if (result.empty()) co_return std::nullopt;

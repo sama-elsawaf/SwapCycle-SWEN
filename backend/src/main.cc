@@ -79,6 +79,8 @@ int main() {
 
     accounts::AccountSettings accountSettings;
     accountSettings.sessionSecret = config.sessionSecret;
+    // Demo-only sign-in with Google, Microsoft and Apple. Off unless SOCIAL_SIGNIN_MODE is exactly "mock".
+    if (const char* mode = std::getenv("SOCIAL_SIGNIN_MODE")) accountSettings.mockSocialSignIn = std::string(mode) == "mock";
     accounts::SessionCookieSettings cookie;
     cookie.secure = config.cookieSecure;
     // The filter verifies exactly the tokens and cookie the accounts module issues.

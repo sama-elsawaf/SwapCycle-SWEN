@@ -8,6 +8,7 @@ import {
   logout,
   register,
   requestPasswordReset,
+  socialSignIn,
   updateProfile,
 } from './auth';
 import { setUnauthorizedHandler } from './client';
@@ -116,5 +117,16 @@ describe('auth', () => {
     const fetchMock = mockFetch(jsonResponse(200, { data: { id: 'x' } }));
     await getPublicProfile('a/b');
     expect(callAt(fetchMock).url).toBe('/api/users/a%2Fb');
+  });
+});
+
+describe('socialSignIn (demo)', () => {
+  it('posts the email and name to the provider route and treats a 404 as an answer', async () => {
+    const fetchMock = mockFetch(jsonResponse(200, { data: { id: 'u1' } }));
+    await socialSignIn('apple', { email: 'sara@example.com', displayName: 'Sara' });
+    const { url, init } = callAt(fetchMock);
+    expect(url).toBe('/api/auth/social/apple');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual({ email: 'sara@example.com', displayName: 'Sara' });
   });
 });

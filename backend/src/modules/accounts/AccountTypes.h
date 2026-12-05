@@ -22,6 +22,12 @@ bool isInterestCategory(std::string_view value);
 
 enum class Role { Reader, Moderator };
 
+// Ways to sign in other than e-mail and password.
+enum class SocialProvider { Google, Microsoft, Apple };
+
+std::string_view toString(SocialProvider provider);  // "GOOGLE", "MICROSOFT", "APPLE"
+std::optional<SocialProvider> socialProviderFromString(std::string_view value);  // "google", ...
+
 std::string_view toString(Role role);
 std::optional<Role> roleFromString(std::string_view value);
 
