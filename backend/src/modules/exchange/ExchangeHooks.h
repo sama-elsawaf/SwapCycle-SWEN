@@ -7,6 +7,7 @@
 #include <drogon/utils/coroutine.h>
 #include <trantor/utils/Logger.h>
 
+#include <set>
 #include <string>
 
 #include "ExchangeTypes.h"
@@ -30,17 +31,21 @@ public:
     }
 };
 
-// TODO(Lujain, handover): answer true once any book of the exchange has been
-// handed over, so the exchange can no longer be withdrawn.
+// Link to the handover module. The real one is handover::ExchangeHandoverStatus.
 class HandoverStatus {
 public:
     virtual ~HandoverStatus() = default;
+    // True once any book of the exchange has been handed over, so it can no longer be withdrawn.
     virtual drogon::Task<bool> hasTransfers(std::string exchangeId) = 0;
+    // Makes sure an ACTIVE exchange has its transfers (safe to repeat) and returns
+    // the ids of the copies already handed over.
+    virtual drogon::Task<std::set<std::string>> syncHandover(Exchange exchange) = 0;
 };
 
 class PlaceholderHandoverStatus final : public HandoverStatus {
 public:
     drogon::Task<bool> hasTransfers(std::string) override { co_return false; }
+    drogon::Task<std::set<std::string>> syncHandover(Exchange) override { co_return std::set<std::string>{}; }
 };
 
 }  // namespace swapcycle::exchange

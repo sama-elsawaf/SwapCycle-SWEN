@@ -14,8 +14,6 @@ expiry and revision. Migrations 011 and 012 (004 and 005 were merged empty, so n
 | Who | Where | What |
 |---|---|---|
 | Nujood | `ExchangeHooks.h` `ExchangeNotifier`, `main.cc` | send alerts on every exchange change |
-| Lujain | `ExchangeHooks.h` `HandoverStatus`, `ExchangeTypes.cc` `transferred`, `ExchangePage.tsx` | block cancelling after a handover, show handed-over books, link to meeting page |
 | Amna | `ExchangeService::propose` (`explanation` argument) | matching calls `propose` for 3-way cycles with its match reason |
 | Nujood | `ExchangePage.tsx` | chat link |
 | Sama | `ExchangePage.tsx` | "Change this offer" form (API `revise` is done) |
-| Lujain | handover migration | set reservations CONSUMED and copies TRANSFERRED |

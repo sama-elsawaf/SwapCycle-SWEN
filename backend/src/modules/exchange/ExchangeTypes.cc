@@ -66,8 +66,7 @@ Json::Value toJson(const ExchangeView& view) {
         entry["gives"] = bookJson(exchange, participant.givesCopyId);
         entry["receives"] = bookJson(exchange, giver.givesCopyId);
         entry["response"] = participant.response;
-        // TODO(Lujain, handover): true once this reader's book has been handed over.
-        entry["transferred"] = false;
+        entry["transferred"] = view.transferredCopyIds.count(participant.givesCopyId) > 0;
         json["participants"].append(entry);
     }
 

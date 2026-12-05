@@ -86,8 +86,11 @@ export default function ExchangePage() {
 
       {data.status === 'ACTIVE' && (
         <Alert tone="info">
-          Everyone accepted. {/* TODO(Lujain, handover): link to the meeting arrangement page here. */}
-          Meeting arrangements are coming soon.
+          Everyone accepted.{' '}
+          <Link to={`/exchanges/${data.id}/meeting`} className={linkClass}>
+            Arrange where and when to meet
+          </Link>
+          .
         </Alert>
       )}
       {data.replacedByExchangeId && (

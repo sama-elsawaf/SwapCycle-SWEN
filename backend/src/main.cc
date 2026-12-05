@@ -24,6 +24,7 @@
 #include "modules/accounts/AccountSecurity.h"
 #include "modules/accounts/AccountSessionValidator.h"
 #include "modules/catalog/CatalogController.h"
+#include "modules/handover/ExchangeHandoverStatus.h"
 #include "modules/handover/HandoverController.h"
 #include "modules/handover/HandoverParticipantChecker.h"
 #include "modules/matching/MatchingController.h"
@@ -126,8 +127,7 @@ int main() {
     auto matchingJob = std::make_shared<jobs::MatchingJob>(
         matchingService, std::make_shared<matching::PostgresMatchingRepository>(db),
         std::make_shared<notifications::MatchNotificationBridge>(notificationService), std::chrono::seconds(config.matchingIntervalSeconds));
-    // Stand-in until the handover module (Lujain) exists.
-    auto handoverStatus = std::make_shared<exchange::PlaceholderHandoverStatus>();
+    auto handoverStatus = std::make_shared<handover::ExchangeHandoverStatus>(handoverRepository, transferService);
     auto exchangeRepository = std::make_shared<exchange::PostgresExchangeRepository>(db);
     auto exchangeService = std::make_shared<exchange::ExchangeService>(exchangeRepository, catalogService,
                                                                        accountService, exchangeNotifier, handoverStatus);

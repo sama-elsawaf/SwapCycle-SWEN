@@ -114,6 +114,15 @@ drogon::Task<std::vector<ExchangeView>> ExchangeService::toViews(std::vector<Exc
                                        ? found->second
                                        : accounts::OwnerSummary{participant.userId, "Reader"});
         }
+        // Only ACTIVE exchanges (and finished ones) have handover records.
+        if (exchange.status == status::kActive || exchange.status == "COMPLETED" ||
+            exchange.status == "PARTIALLY_COMPLETED") {
+            try {
+                view.transferredCopyIds = co_await handover_->syncHandover(exchange);
+            } catch (const std::exception& error) {
+                LOG_ERROR << "Handover lookup failed: " << error.what();
+            }
+        }
         view.exchange = std::move(exchange);
         views.push_back(std::move(view));
     }

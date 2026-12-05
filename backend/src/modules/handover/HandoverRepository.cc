@@ -243,11 +243,22 @@ drogon::Task<bool> PostgresHandoverRepository::completeTransfer(std::string tran
     // One statement, so the code is never used up without the transfer being completed (or the reverse).
     const auto result = co_await db_->execSqlCoro(
         "WITH used AS (UPDATE handover_codes SET used_at = now() WHERE id = $2::uuid AND transfer_id = $1::uuid "
-        "AND used_at IS NULL RETURNING transfer_id) "
-        "UPDATE handover_transfers t SET status = 'COMPLETED', completed_at = now() FROM used "
-        "WHERE t.id = used.transfer_id AND t.status IN ('PENDING', 'OVERDUE')",
+        "AND used_at IS NULL RETURNING transfer_id), "
+        "done AS (UPDATE handover_transfers t SET status = 'COMPLETED', completed_at = now() FROM used "
+        "WHERE t.id = used.transfer_id AND t.status IN ('PENDING', 'OVERDUE') "
+        "RETURNING t.id, t.exchange_id, t.copy_id), "
+        // The book now belongs to the receiver's side: mark it handed over and use up its reservation.
+        "copy AS (UPDATE book_copies SET status = 'TRANSFERRED' WHERE id IN (SELECT copy_id FROM done)), "
+        "res AS (UPDATE reservations r SET status = 'CONSUMED' FROM done "
+        "WHERE r.exchange_id = done.exchange_id AND r.copy_id = done.copy_id AND r.status = 'ACTIVE'), "
+        // The exchange is complete when no other transfer is still waiting.
+        "ex AS (UPDATE exchanges e SET status = 'COMPLETED', updated_at = now() FROM done "
+        "WHERE e.id = done.exchange_id AND e.status = 'ACTIVE' AND NOT EXISTS ("
+        "SELECT 1 FROM handover_transfers o WHERE o.exchange_id = e.id AND o.status <> 'COMPLETED' "
+        "AND o.id <> done.id)) "
+        "SELECT id FROM done",
         transferId, codeId);
-    co_return result.affectedRows() > 0;
+    co_return result.size() > 0;
 }
 
 drogon::Task<std::vector<OverdueTransfer>> PostgresHandoverRepository::markOverdue() {
