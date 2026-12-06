@@ -30,6 +30,7 @@ tags:
   - name: search
   - name: matching
   - name: exchanges
+  - name: reviews
 
 paths:
   /auth/register:
@@ -856,6 +857,85 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /exchanges/{exchangeId}/reviews:
+    get:
+      tags: [reviews]
+      summary: Who you can review in an exchange, and the reviews you left
+      description: |
+        One entry per reader you gave a book to or received one from (a direct swap is one
+        entry). Each is identified by a `transferId`, never a user id. Reviews open once a
+        book has changed hands between the two of you. Anyone who does not take part gets
+        404, the same as a missing exchange.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+      responses:
+        '200':
+          description: The readers you can review.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/ExchangeReviews' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [reviews]
+      summary: Review a reader you swapped with
+      description: |
+        `transferId` is a handover you gave or received in this exchange; the review is about
+        the other reader of it. Allowed only after a recorded transfer between the two of you
+        (409 before that), once per reader per exchange (409 for a second one). Reviews cannot
+        be edited or deleted. 403 for a handover you only watched in a three-way swap.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LeaveReviewRequest' }
+      responses:
+        '201':
+          description: Review posted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/Review' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /users/{userId}/reviews:
+    get:
+      tags: [reviews]
+      summary: Reviews about a reader, newest first
+      description: |
+        Shown on the reader's profile. `averageRating` (one decimal place) is null while the
+        reader has no reviews. Reviewers are shown by display name only.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of reviews.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/ReaderReviewPage' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /notifications:
     get:
       tags: [notifications]
@@ -1004,6 +1084,48 @@ components:
       content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
 
   schemas:
+    Review:
+      type: object
+      required: [id, rating, comment, reviewerName, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, maxLength: 500, description: Plain text; empty when none was given. }
+        reviewerName: { type: string }
+        createdAt: { type: string, format: date-time }
+    ReviewTarget:
+      type: object
+      required: [transferId, readerName, bookTitles, handedOver, canReview, myReview]
+      properties:
+        transferId: { type: string, format: uuid, description: Send this to review the reader. }
+        readerName: { type: string }
+        bookTitles: { type: array, items: { type: string } }
+        handedOver: { type: boolean, description: At least one book has changed hands between you. }
+        canReview: { type: boolean }
+        myReview:
+          allOf: [{ $ref: '#/components/schemas/Review' }]
+          nullable: true
+    ExchangeReviews:
+      type: object
+      required: [targets]
+      properties:
+        targets: { type: array, items: { $ref: '#/components/schemas/ReviewTarget' } }
+    LeaveReviewRequest:
+      type: object
+      required: [transferId, rating]
+      properties:
+        transferId: { type: string, format: uuid }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, maxLength: 500 }
+    ReaderReviewPage:
+      type: object
+      required: [items, page, pageSize, total, averageRating]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Review' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+        averageRating: { type: number, nullable: true }
     SendMessageRequest:
       type: object
       required: [body]

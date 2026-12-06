@@ -32,6 +32,7 @@
 #include "modules/messaging/MessagingController.h"
 #include "modules/notifications/ExchangeNotificationBridge.h"
 #include "modules/notifications/NotificationController.h"
+#include "modules/reviews/ReviewController.h"
 #include "modules/wishlist_search/WishlistSearchController.h"
 #include "modules/notifications/WantedBookAlerts.h"
 
@@ -135,6 +136,9 @@ int main() {
     auto messagingService = std::make_shared<messaging::MessagingService>(
         std::make_shared<messaging::PostgresMessagingRepository>(db),
         std::make_shared<messaging::ExchangeServiceChatExchanges>(exchangeService), notificationService);
+    // Reviews: allowed once a book has changed hands, so they read the handover transfers.
+    auto reviewService = std::make_shared<reviews::ReviewService>(
+        std::make_shared<reviews::PostgresReviewRepository>(db), transferService, accountService);
 
     // Wanted-book alerts (Nujood): readers hear when a book they wished for is listed.
     catalogService->setListingListener(std::make_shared<notifications::WantedBookAlerts>(
@@ -157,6 +161,7 @@ int main() {
     app.registerController(std::make_shared<exchange::ExchangeController>(exchangeService));
     app.registerController(std::make_shared<messaging::MessagingController>(messagingService));
     app.registerController(std::make_shared<notifications::NotificationController>(notificationService));
+    app.registerController(std::make_shared<reviews::ReviewController>(reviewService));
 
     installHttpPolicy(config.frontendOrigin);
     jobs::startExpiryJob(app.getLoop(), std::make_shared<exchange::ReservationService>(exchangeRepository,
