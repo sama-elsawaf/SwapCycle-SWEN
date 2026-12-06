@@ -354,3 +354,44 @@ export interface IssuedCode {
   code: string;
   expiresAt: string;
 }
+
+// ---- reviews ----------------------------------------------------------------
+
+/** A rating (1 to 5 stars) and optional comment one reader left about another. */
+export interface Review {
+  id: string;
+  rating: number;
+  comment: string;
+  reviewerName: string;
+  createdAt: string;
+}
+
+/** Someone you swapped with in one exchange. Identified by a transfer id, never a user id. */
+export interface ReviewTarget {
+  transferId: string;
+  readerName: string;
+  bookTitles: string[];
+  /** At least one book has changed hands between you. Reviews are allowed only then. */
+  handedOver: boolean;
+  canReview: boolean;
+  myReview: Review | null;
+}
+
+export interface ExchangeReviews {
+  targets: ReviewTarget[];
+}
+
+/** Reviews about one reader, newest first. averageRating is null while there are none. */
+export interface ReaderReviews {
+  items: Review[];
+  page: number;
+  pageSize: number;
+  total: number;
+  averageRating: number | null;
+}
+
+export interface NewReview {
+  transferId: string;
+  rating: number;
+  comment?: string;
+}

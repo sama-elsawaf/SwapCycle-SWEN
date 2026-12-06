@@ -61,6 +61,10 @@ export default function ExchangeCompleted() {
             ))}
           </ul>
           <p className="text-navy">
+            <Link to={`/exchanges/${exchangeId}/review`} className={linkClass}>
+              Review the readers you swapped with
+            </Link>
+            {' · '}
             <Link to="/matches" className={linkClass}>
               Find another swap
             </Link>
