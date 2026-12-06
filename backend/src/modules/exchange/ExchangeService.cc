@@ -115,8 +115,8 @@ drogon::Task<std::vector<ExchangeView>> ExchangeService::toViews(std::vector<Exc
                                        : accounts::OwnerSummary{participant.userId, "Reader"});
         }
         // Only ACTIVE exchanges (and finished ones) have handover records.
-        if (exchange.status == status::kActive || exchange.status == "COMPLETED" ||
-            exchange.status == "PARTIALLY_COMPLETED") {
+        if (exchange.status == status::kActive || exchange.status == status::kCompleted ||
+            exchange.status == status::kPartiallyCompleted || exchange.status == status::kDisputed) {
             try {
                 view.transferredCopyIds = co_await handover_->syncHandover(exchange);
             } catch (const std::exception& error) {
@@ -219,6 +219,37 @@ drogon::Task<ExchangePage> ExchangeService::list(std::string userId, bool open, 
 
 drogon::Task<bool> ExchangeService::isParticipant(std::string exchangeId, std::string userId) {
     co_return co_await repository_->isParticipant(std::move(exchangeId), std::move(userId));
+}
+
+drogon::Task<ExchangeView> ExchangeService::getForModeration(std::string exchangeId) {
+    auto exchange = co_await repository_->find(std::move(exchangeId));
+    if (!exchange) throw ApiError(ErrorCode::NotFound, "Exchange not found.");
+    std::vector<Exchange> one;
+    one.push_back(std::move(*exchange));
+    auto views = co_await toViews(std::move(one));
+    co_return std::move(views.front());
+}
+
+drogon::Task<bool> ExchangeService::markDisputed(std::string exchangeId) {
+    co_return co_await repository_->markDisputed(std::move(exchangeId));
+}
+
+drogon::Task<std::string> ExchangeService::settleDispute(std::string exchangeId) {
+    auto exchange = co_await repository_->find(exchangeId);
+    if (!exchange) throw ApiError(ErrorCode::NotFound, "Exchange not found.");
+    if (exchange->status != status::kDisputed) co_return exchange->status;
+
+    // Keep what actually happened: never hand a book back that changed hands.
+    const auto handedOver = (co_await handover_->syncHandover(*exchange)).size();
+    std::string settled(status::kCancelled);
+    if (handedOver > 0) {
+        settled = handedOver >= exchange->participants.size() ? status::kCompleted : status::kPartiallyCompleted;
+    }
+    if (!co_await repository_->settleDispute(exchangeId, settled)) {
+        const auto now = co_await repository_->find(exchangeId);  // Someone else settled it first.
+        co_return now ? now->status : settled;
+    }
+    co_return settled;
 }
 
 }  // namespace swapcycle::exchange

@@ -147,7 +147,10 @@ TEST_F(TransferServiceTest, OverdueJobFlagsLateTransfersOnceAndTheyCanStillBeCom
     class CountingOpener : public swapcycle::jobs::DisputeOpener {
     public:
         int opened = 0;
-        void overdue(const swapcycle::handover::OverdueTransfer&) override { ++opened; }
+        drogon::Task<void> overdue(swapcycle::handover::OverdueTransfer) override {
+            ++opened;
+            co_return;
+        }
     };
     auto opener = std::make_shared<CountingOpener>();
     swapcycle::jobs::OverdueHandoverJob job(repo, opener);

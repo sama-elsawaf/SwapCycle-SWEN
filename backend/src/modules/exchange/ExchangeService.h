@@ -45,6 +45,16 @@ public:
     drogon::Task<ExchangePage> list(std::string userId, bool open, int page, int pageSize);
     drogon::Task<bool> isParticipant(std::string exchangeId, std::string userId);
 
+    // For the disputes module only: moderators and the overdue job are not
+    // participants, so these skip the participant check. Never expose them directly.
+    drogon::Task<ExchangeView> getForModeration(std::string exchangeId);
+    // A problem was reported: ACTIVE, COMPLETED or PARTIALLY_COMPLETED -> DISPUTED. False otherwise.
+    drogon::Task<bool> markDisputed(std::string exchangeId);
+    // The last open dispute was closed: settles a DISPUTED exchange from what actually
+    // happened (every book handed over -> COMPLETED, some -> PARTIALLY_COMPLETED,
+    // none -> CANCELLED) and returns the new status, or the current one if it was not DISPUTED.
+    drogon::Task<std::string> settleDispute(std::string exchangeId);
+
 private:
     // Checks the rules and builds the ring of (owner, copy).
     drogon::Task<NewExchange> prepare(std::string userId, std::vector<std::string> copyIds,

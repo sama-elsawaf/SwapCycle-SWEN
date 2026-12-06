@@ -4,8 +4,9 @@
 //
 // Every run flags each pending transfer that is past its due time as OVERDUE
 // (once only) and passes it to a DisputeOpener. The disputes module provides
-// the real opener; until it is connected LoggingDisputeOpener logs one line
-// per transfer, without names or ids. Runs never overlap.
+// the real opener (disputes::OverdueDisputeOpener); LoggingDisputeOpener only
+// logs one line per transfer, without names or ids. Runs never overlap.
+// The opener is awaited, so a run ends only when every dispute is opened.
 
 #include <drogon/utils/coroutine.h>
 
@@ -20,12 +21,12 @@ namespace swapcycle::jobs {
 class DisputeOpener {
 public:
     virtual ~DisputeOpener() = default;
-    virtual void overdue(const handover::OverdueTransfer& transfer) = 0;
+    virtual drogon::Task<void> overdue(handover::OverdueTransfer transfer) = 0;
 };
 
 class LoggingDisputeOpener final : public DisputeOpener {
 public:
-    void overdue(const handover::OverdueTransfer& transfer) override;
+    drogon::Task<void> overdue(handover::OverdueTransfer transfer) override;
 };
 
 class OverdueHandoverJob : public std::enable_shared_from_this<OverdueHandoverJob> {

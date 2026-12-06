@@ -65,6 +65,13 @@ public:
                                                                                     int page, int pageSize) = 0;
     // PROPOSED exchanges whose expiry time has passed.
     virtual drogon::Task<std::vector<std::string>> findOverdue(int limit) = 0;
+    // For the disputes module. ACTIVE, COMPLETED or PARTIALLY_COMPLETED -> DISPUTED.
+    // False if the exchange is in any other state.
+    virtual drogon::Task<bool> markDisputed(std::string exchangeId) = 0;
+    // DISPUTED -> `newStatus` (COMPLETED, PARTIALLY_COMPLETED or CANCELLED), releasing
+    // the copies that were never handed over. Books that changed hands keep their
+    // CONSUMED reservations. False if the exchange is not DISPUTED.
+    virtual drogon::Task<bool> settleDispute(std::string exchangeId, std::string newStatus) = 0;
 };
 
 class PostgresExchangeRepository final : public ExchangeRepository {
@@ -80,6 +87,8 @@ public:
     drogon::Task<std::pair<std::vector<Exchange>, std::int64_t>> listForUser(std::string userId, bool open, int page,
                                                                              int pageSize) override;
     drogon::Task<std::vector<std::string>> findOverdue(int limit) override;
+    drogon::Task<bool> markDisputed(std::string exchangeId) override;
+    drogon::Task<bool> settleDispute(std::string exchangeId, std::string newStatus) override;
 
 private:
     drogon::Task<std::vector<Exchange>> load(std::vector<std::string> ids);

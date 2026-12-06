@@ -402,4 +402,26 @@ drogon::Task<std::vector<std::string>> PostgresExchangeRepository::findOverdue(i
     co_return ids;
 }
 
+drogon::Task<bool> PostgresExchangeRepository::markDisputed(std::string exchangeId) {
+    const auto rows = co_await db_->execSqlCoro(
+        "UPDATE exchanges SET status = 'DISPUTED', updated_at = now() WHERE id = $1::uuid "
+        "AND status IN ('ACTIVE', 'COMPLETED', 'PARTIALLY_COMPLETED') RETURNING id",
+        exchangeId);
+    co_return !rows.empty();
+}
+
+drogon::Task<bool> PostgresExchangeRepository::settleDispute(std::string exchangeId, std::string newStatus) {
+    auto tx = co_await db_->newTransactionCoro();
+    const auto current = co_await tx->execSqlCoro(
+        "SELECT status FROM exchanges WHERE id = $1::uuid FOR UPDATE", exchangeId);
+    if (current.empty() || current[0]["status"].as<std::string>() != status::kDisputed) {
+        co_await commit(std::move(tx));
+        co_return false;
+    }
+    // Releases only ACTIVE reservations: books that changed hands are already CONSUMED.
+    co_await setClosed(tx, exchangeId, newStatus);
+    co_await commit(std::move(tx));
+    co_return true;
+}
+
 }  // namespace swapcycle::exchange
