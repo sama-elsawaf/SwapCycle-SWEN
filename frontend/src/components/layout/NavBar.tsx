@@ -37,6 +37,11 @@ export default function NavBar() {
               Swaps
             </NavLink>
             <NotificationsNavLink className={linkClass} />
+            {user.role === 'MODERATOR' && (
+              <NavLink to="/moderator" className={linkClass}>
+                Moderation
+              </NavLink>
+            )}
             <NavLink to="/profile" className={linkClass}>
               {user.displayName}
             </NavLink>

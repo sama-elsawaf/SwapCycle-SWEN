@@ -395,3 +395,103 @@ export interface NewReview {
   rating: number;
   comment?: string;
 }
+
+// ---- disputes and moderation -------------------------------------------------
+
+/** Problems a reader can report. OVERDUE reports are opened by SwapCycle when a handover is late. */
+export const REPORTABLE_PROBLEMS = ['NOT_RECEIVED', 'CONDITION', 'WRONG_BOOK', 'OTHER'] as const;
+export type ReportableProblem = (typeof REPORTABLE_PROBLEMS)[number];
+export type DisputeKind = ReportableProblem | 'OVERDUE';
+export const DISPUTE_STATES = ['OPEN', 'IN_REVIEW', 'RESOLVED', 'DISMISSED'] as const;
+export type DisputeState = (typeof DISPUTE_STATES)[number];
+export type DisputeStepType = 'OPENED' | 'STATEMENT' | 'EVIDENCE_ADDED' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED';
+
+/** A photo attached to a problem report. Load it with disputeEvidenceUrl(). */
+export interface DisputeEvidence {
+  id: string;
+  /** "You" for your own uploads. */
+  uploadedBy: string;
+  mine: boolean;
+  contentType: 'image/jpeg' | 'image/png';
+  createdAt: string;
+}
+
+/** One step in a report's record. Nothing is ever edited or removed. */
+export interface DisputeStep {
+  type: DisputeStepType;
+  /** "You", a reader's name, "A moderator" (for readers) or "SwapCycle" (the overdue check). */
+  by: string;
+  mine: boolean;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface Dispute {
+  id: string;
+  kind: DisputeKind;
+  status: DisputeState;
+  bookTitle: string;
+  description: string;
+  reportedBy: string;
+  reportedByMe: boolean;
+  resolution: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** OPEN or IN_REVIEW. */
+  open: boolean;
+  /** Moderators only. */
+  exchangeId?: string;
+  evidence: DisputeEvidence[];
+  timeline: DisputeStep[];
+}
+
+export interface DisputeTransfer {
+  id: string;
+  bookTitle: string;
+  bookAuthor: string;
+  giverName: string;
+  receiverName: string;
+  status: TransferStatus;
+  dueAt: string;
+  completedAt: string | null;
+}
+
+/** The book as everyone agreed it when the exchange was accepted. Never changed. */
+export interface AgreedCondition {
+  title: string;
+  author: string;
+  condition: BookCondition;
+  conditionNotes: string;
+  photoIds: string[];
+}
+
+export interface DisputeDetail extends Dispute {
+  exchange: {
+    status: string;
+    transfer?: DisputeTransfer;
+    agreed: AgreedCondition | null;
+    /** Moderators only. */
+    readers?: string[];
+    /** Moderators only: every handover in the exchange. */
+    transfers?: DisputeTransfer[];
+  };
+}
+
+export interface DisputePage {
+  items: Dispute[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface NewDispute {
+  transferId: string;
+  kind: ReportableProblem;
+  description: string;
+}
+
+export interface DisputeDecision {
+  outcome: 'RESOLVED' | 'DISMISSED';
+  resolution: string;
+}

@@ -65,6 +65,10 @@ export default function ExchangeCompleted() {
               Review the readers you swapped with
             </Link>
             {' · '}
+            <Link to={`/exchanges/${exchangeId}/disputes/new`} className={linkClass}>
+              Report a problem
+            </Link>
+            {' · '}
             <Link to="/matches" className={linkClass}>
               Find another swap
             </Link>
