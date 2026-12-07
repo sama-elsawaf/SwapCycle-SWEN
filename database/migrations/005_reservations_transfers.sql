@@ -1,2 +1,2 @@
 -- 005_reservations_transfers
--- TODO: define tables for this migration.
+-- Reservation tables were merged into 012_reservations.sql.

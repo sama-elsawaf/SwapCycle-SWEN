@@ -10,7 +10,7 @@ expiry and revision. Migrations 011 and 012 (004 and 005 were merged empty, so n
 - `revise` cancels the old offer and creates the new one in one transaction.
 - A unique index on `reservations(copy_id) WHERE status='ACTIVE'` stops a book joining two exchanges even if the code has a bug.
 
-## Placeholders for teammates (search the code for `TODO(`)
+## Implementation ownership
 | Who | Where | What |
 |---|---|---|
 | Nujood | `ExchangeHooks.h` `ExchangeNotifier`, `main.cc` | send alerts on every exchange change |
