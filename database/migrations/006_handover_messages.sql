@@ -1,2 +1,2 @@
 -- 006_handover_messages
--- TODO: define tables for this migration.
+-- Chat tables were merged into 014_messages_notifications.sql.

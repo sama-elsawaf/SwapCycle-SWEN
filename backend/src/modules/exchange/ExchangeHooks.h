@@ -14,8 +14,7 @@
 
 namespace swapcycle::exchange {
 
-// TODO(Nujood, notifications): implement this to alert the other readers when a
-// proposal is made, accepted, activated, rejected, withdrawn, revised or expired.
+// Exchange notifications are emitted through ExchangeNotifier for proposal changes.
 class ExchangeNotifier {
 public:
     virtual ~ExchangeNotifier() = default;

@@ -1,2 +1,2 @@
 -- 004_exchanges
--- TODO: define tables for this migration.
+-- This migration was merged into 011_exchanges.sql.
