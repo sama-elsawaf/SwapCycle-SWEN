@@ -1,2 +1,0 @@
--- 004_exchanges
--- This migration was merged into 011_exchanges.sql.

@@ -12,18 +12,29 @@ Example: Sara offers a mystery novel, Ali offers a travel book, and Noor offers 
 
 SwapCycle makes matching, agreement, and handover visible to everyone involved.
 
-## Current stage: Phase 2, core implementation
+## Current stage: Phase 3, integrated application
 
 | Area | Status |
 |---|---|
-| Accounts: register, log in/out, password reset, onboarding, profile, privacy | Done (backend + frontend) |
-| Book listings: create, edit, withdraw/relist, delete, photos | Done |
-| Wish lists (priority High/Medium/Low, "Got it" completion toggle) and search with filters | Done |
-| Local storage: recent searches, remembered filters, form drafts | Done (cleared on logout) |
-| Direct offers, matching (2- and 3-way cycles), reservations | Planned (Sprint 2) |
-| Handover, messaging, notifications, reviews, disputes, moderation | Planned (Sprints 2–3) |
+| Accounts: registration, sessions, password reset, onboarding, profiles and privacy | Done |
+| Listings, photos, wish lists, search and saved preferences | Done |
+| Matching, direct and three-reader exchanges, proposals and reservations | Done |
+| Meeting polls, handover confirmation and transfer tracking | Done |
+| Exchange chat and in-app notifications | Done |
+| Reviews, dispute reports and moderator resolution | Done |
 
-Modules and pages for the planned features exist as placeholders (`backend/src/modules/*`, `frontend/src/pages/*`, migrations `004`–`007`).
+### Team
+
+- Sama Elsawaf
+- Lujain Mirza
+- Amna Traif
+- Nujood Bahlool
+- Shahad Ayman
+
+### Not built
+
+- Social sign-in with Google, Apple or Microsoft (the login buttons are disabled placeholders).
+- Password-reset email delivery is optional and requires an external email API; without its environment settings, reset requests are logged only.
 
 ## Tech stack
 
@@ -69,7 +80,7 @@ Useful commands:
 | Start again with an empty database (needed after pulling a new migration) | `docker compose down -v` then `docker compose up -d --build` |
 | Connect with psql or a GUI | `localhost:5433` (set `POSTGRES_HOST_PORT` in `.env` to change it) |
 
-Password reset emails are not sent yet. The backend only logs that a reset was requested.
+If you already started the stack while the duplicate `015_disputes_reviews.sql` migration was present, back up any data you need and recreate the local database with `docker compose down -v` before starting it again.
 
 ## Testing
 
