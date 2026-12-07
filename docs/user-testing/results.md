@@ -1,6 +1,6 @@
 # User testing results
 
-Fill in one block per session on the day. Anonymised: P1, P2, ... only.
+**Status: Not conducted.** No participant sessions or results have been supplied yet. Keep the tables below as a blank recording template; enter only anonymised observations after sessions take place.
 
 ## Summary
 

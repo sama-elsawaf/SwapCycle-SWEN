@@ -1,2 +1,0 @@
--- 005_reservations_transfers
--- Reservation tables were merged into 012_reservations.sql.
