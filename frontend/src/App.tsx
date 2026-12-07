@@ -34,6 +34,10 @@ import PrivacySettings from './pages/profile/PrivacySettings';
 import PublicProfile from './pages/profile/PublicProfile';
 import AddWishItem from './pages/wishlist/AddWishItem';
 import WishList from './pages/wishlist/WishList';
+import DisputeStatus from './pages/disputes/DisputeStatus';
+import ReportProblem from './pages/disputes/ReportProblem';
+import DisputeReview from './pages/moderator/DisputeReview';
+import ModeratorDashboard from './pages/moderator/ModeratorDashboard';
 
 /** Client-side guard for a nicer flow. The server enforces access on every request. */
 function RequireAuth() {
@@ -41,6 +45,13 @@ function RequireAuth() {
   const location = useLocation();
   if (status === 'loading') return <LoadingState />;
   if (status === 'anonymous') return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  return <Outlet />;
+}
+
+/** Moderator pages. The server's RoleFilter is what actually protects the data. */
+function RequireModerator() {
+  const { user } = useAuth();
+  if (user?.role !== 'MODERATOR') return <Navigate to="/home" replace />;
   return <Outlet />;
 }
 
@@ -101,6 +112,13 @@ export default function App() {
           <Route path="/exchanges/:exchangeId/handover" element={<HandoverConfirmation />} />
           <Route path="/exchanges/:exchangeId/completed" element={<ExchangeCompleted />} />
           <Route path="/exchanges/:exchangeId/review" element={<LeaveReview />} />
+          <Route path="/exchanges/:exchangeId/disputes" element={<DisputeStatus />} />
+          <Route path="/exchanges/:exchangeId/disputes/new" element={<ReportProblem />} />
+          <Route path="/exchanges/:exchangeId/disputes/:disputeId" element={<DisputeStatus />} />
+          <Route element={<RequireModerator />}>
+            <Route path="/moderator" element={<ModeratorDashboard />} />
+            <Route path="/moderator/disputes/:disputeId" element={<DisputeReview />} />
+          </Route>
           <Route path="/profile" element={<MyProfile />} />
           <Route path="/profile/edit" element={<EditProfile />} />
           <Route path="/profile/privacy" element={<PrivacySettings />} />

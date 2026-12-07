@@ -31,6 +31,10 @@ tags:
   - name: matching
   - name: exchanges
   - name: reviews
+  - name: disputes
+    description: Problem reports by readers in an exchange.
+  - name: moderation
+    description: Moderators only (RoleFilter).
 
 paths:
   /auth/register:
@@ -936,6 +940,298 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /exchanges/{exchangeId}/disputes:
+    get:
+      tags: [disputes]
+      summary: Problem reports in an exchange
+      description: |
+        Every report for the exchange, newest first, with photos and the full record. Only
+        readers in the exchange (404 for anyone else, the same as a missing exchange). User ids
+        are never sent: your own actions say "You", moderators appear as "A moderator", and
+        reports opened by the overdue-handover check as "SwapCycle".
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+      responses:
+        '200':
+          description: The reports.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { type: array, items: { $ref: '#/components/schemas/Dispute' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [disputes]
+      summary: Report a problem with one book
+      description: |
+        Allowed once the exchange was agreed (ACTIVE, COMPLETED, PARTIALLY_COMPLETED or
+        DISPUTED; 409 otherwise). Who may report what:
+        - NOT_RECEIVED: the receiver, before the handover is confirmed (409 after).
+        - CONDITION, WRONG_BOOK: the receiver, after the handover is confirmed (409 before).
+        - OTHER: the giver or the receiver.
+        A handover you only watch in a three-way swap answers 403. OVERDUE reports are opened
+        by the server only. A book has at most one open report (409 for a second one; add a
+        statement to it instead). The exchange becomes DISPUTED. Books already handed over are
+        never moved back.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportProblemRequest' }
+      responses:
+        '201':
+          description: Report opened.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/DisputeDetail' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /exchanges/{exchangeId}/disputes/{disputeId}:
+    get:
+      tags: [disputes]
+      summary: One problem report, with the agreed condition
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+        - $ref: '#/components/parameters/DisputeId'
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/DisputeDetail' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /exchanges/{exchangeId}/disputes/{disputeId}/statements:
+    post:
+      tags: [disputes]
+      summary: Add a statement to an open report
+      description: Any reader in the exchange. 409 once the report is closed.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+        - $ref: '#/components/parameters/DisputeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        '201':
+          description: Statement added; the updated report.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/DisputeDetail' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /exchanges/{exchangeId}/disputes/{disputeId}/evidence:
+    post:
+      tags: [disputes]
+      summary: Add a photo to an open report
+      description: |
+        One JPEG or PNG per request, at most 5 MB, at most 5 photos per report. The type is
+        checked from the file's signature (magic bytes). Files get random UUID names, are stored
+        outside any executable path, and are only served through the evidence routes below,
+        after the same access checks.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+        - $ref: '#/components/parameters/DisputeId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Photo added.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/DisputeEvidence' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413':
+          description: File larger than 5 MB.
+          content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+        '415':
+          description: Not a JPEG or PNG.
+          content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+
+  /exchanges/{exchangeId}/disputes/{disputeId}/evidence/{evidenceId}:
+    get:
+      tags: [disputes]
+      summary: A photo from a report
+      description: Readers in the exchange only. Sent with `Cache-Control private, no-store`.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExchangeId'
+        - $ref: '#/components/parameters/DisputeId'
+        - $ref: '#/components/parameters/EvidenceId'
+      responses:
+        '200':
+          description: The image.
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /moderation/disputes:
+    get:
+      tags: [moderation]
+      summary: The moderation queue, oldest first
+      description: |
+        Moderators only (403 for readers). Without `status`, every report that still needs a
+        decision (OPEN and IN_REVIEW).
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/DisputeStatus' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of reports.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/DisputePage' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /moderation/disputes/{disputeId}:
+    get:
+      tags: [moderation]
+      summary: One report with the whole exchange
+      description: Moderators only. Adds `exchangeId`, the readers' names and every handover.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DisputeId'
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/DisputeDetail' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /moderation/disputes/{disputeId}/review:
+    post:
+      tags: [moderation]
+      summary: Take an OPEN report into review
+      description: Moderators only. 409 unless the report is OPEN.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DisputeId'
+      responses:
+        '200':
+          description: The report, now IN_REVIEW.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/DisputeDetail' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /moderation/disputes/{disputeId}/resolve:
+    post:
+      tags: [moderation]
+      summary: Resolve or dismiss a report
+      description: |
+        Moderators only. 409 once closed; decisions are final and timestamped. When this closes
+        the exchange's last open report, the exchange is settled from what was actually handed
+        over: every book -> COMPLETED, some -> PARTIALLY_COMPLETED, none -> CANCELLED. Books
+        that never changed hands go back to their owners; handed-over books are never moved back.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DisputeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DisputeDecisionRequest' }
+      responses:
+        '200':
+          description: The closed report.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties: { data: { $ref: '#/components/schemas/DisputeDetail' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /moderation/disputes/{disputeId}/evidence/{evidenceId}:
+    get:
+      tags: [moderation]
+      summary: A photo from a report
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DisputeId'
+        - $ref: '#/components/parameters/EvidenceId'
+      responses:
+        '200':
+          description: The image.
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /notifications:
     get:
       tags: [notifications]
@@ -1047,6 +1343,16 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    DisputeId:
+      name: disputeId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    EvidenceId:
+      name: evidenceId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     OptionId:
       name: optionId
       in: path
@@ -1084,6 +1390,109 @@ components:
       content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
 
   schemas:
+    DisputeKind:
+      type: string
+      enum: [NOT_RECEIVED, CONDITION, WRONG_BOOK, OTHER, OVERDUE]
+      description: OVERDUE is opened by the server when a handover passes its due time.
+    DisputeStatus:
+      type: string
+      enum: [OPEN, IN_REVIEW, RESOLVED, DISMISSED]
+    DisputeEvidence:
+      type: object
+      required: [id, uploadedBy, mine, contentType, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        uploadedBy: { type: string, description: '"You" for your own uploads, otherwise a display name.' }
+        mine: { type: boolean }
+        contentType: { type: string, enum: [image/jpeg, image/png] }
+        createdAt: { type: string, format: date-time }
+    DisputeStep:
+      type: object
+      required: [type, by, mine, note, createdAt]
+      properties:
+        type: { type: string, enum: [OPENED, STATEMENT, EVIDENCE_ADDED, IN_REVIEW, RESOLVED, DISMISSED] }
+        by: { type: string, description: '"You", a display name, "A moderator" (readers only) or "SwapCycle".' }
+        mine: { type: boolean }
+        note: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    Dispute:
+      type: object
+      required: [id, kind, status, bookTitle, description, reportedBy, reportedByMe, resolution, resolvedAt,
+                 createdAt, updatedAt, open, evidence, timeline]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/DisputeKind' }
+        status: { $ref: '#/components/schemas/DisputeStatus' }
+        bookTitle: { type: string }
+        description: { type: string }
+        reportedBy: { type: string }
+        reportedByMe: { type: boolean }
+        resolution: { type: string, nullable: true }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        open: { type: boolean, description: OPEN or IN_REVIEW. }
+        exchangeId: { type: string, format: uuid, description: Moderators only. }
+        evidence: { type: array, items: { $ref: '#/components/schemas/DisputeEvidence' } }
+        timeline: { type: array, items: { $ref: '#/components/schemas/DisputeStep' } }
+    DisputeTransfer:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        bookTitle: { type: string }
+        bookAuthor: { type: string }
+        giverName: { type: string, description: '"You" for the viewer.' }
+        receiverName: { type: string, description: '"You" for the viewer.' }
+        status: { type: string, enum: [PENDING, COMPLETED, OVERDUE] }
+        dueAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time, nullable: true }
+    DisputeDetail:
+      allOf:
+        - $ref: '#/components/schemas/Dispute'
+        - type: object
+          required: [exchange]
+          properties:
+            exchange:
+              type: object
+              required: [status, agreed]
+              properties:
+                status: { $ref: '#/components/schemas/ExchangeStatus' }
+                transfer: { $ref: '#/components/schemas/DisputeTransfer' }
+                agreed:
+                  type: object
+                  nullable: true
+                  description: The condition snapshot taken when the exchange was accepted. Never changed.
+                  properties:
+                    title: { type: string }
+                    author: { type: string }
+                    condition: { type: string }
+                    conditionNotes: { type: string }
+                    photoIds: { type: array, items: { type: string, format: uuid } }
+                readers: { type: array, items: { type: string }, description: Moderators only. }
+                transfers:
+                  type: array
+                  description: Moderators only.
+                  items: { $ref: '#/components/schemas/DisputeTransfer' }
+    DisputePage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Dispute' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+    ReportProblemRequest:
+      type: object
+      required: [transferId, kind, description]
+      properties:
+        transferId: { type: string, format: uuid, description: The handover of the book with the problem. }
+        kind: { type: string, enum: [NOT_RECEIVED, CONDITION, WRONG_BOOK, OTHER] }
+        description: { type: string, minLength: 10, maxLength: 2000 }
+    DisputeDecisionRequest:
+      type: object
+      required: [outcome, resolution]
+      properties:
+        outcome: { type: string, enum: [RESOLVED, DISMISSED] }
+        resolution: { type: string, minLength: 10, maxLength: 2000, description: Shown to the readers. }
     Review:
       type: object
       required: [id, rating, comment, reviewerName, createdAt]

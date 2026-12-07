@@ -7,9 +7,10 @@
 
 namespace swapcycle::jobs {
 
-void LoggingDisputeOpener::overdue(const handover::OverdueTransfer& /*transfer*/) {
+drogon::Task<void> LoggingDisputeOpener::overdue(handover::OverdueTransfer /*transfer*/) {
     // No names, e-mail addresses or ids in the log.
     LOG_INFO << "Handover overdue: a transfer was not confirmed in time (disputes module not connected)";
+    co_return;
 }
 
 OverdueHandoverJob::OverdueHandoverJob(std::shared_ptr<handover::HandoverRepository> repository,
@@ -42,7 +43,14 @@ void OverdueHandoverJob::trigger() {
 drogon::Task<int> OverdueHandoverJob::runOnce() {
     // Flagging and "which ones are new" are one statement, so two servers never report the same transfer twice.
     const auto overdue = co_await repository_->markOverdue();
-    for (const auto& transfer : overdue) opener_->overdue(transfer);
+    for (const auto& transfer : overdue) {
+        // One failure must not stop the others from being opened.
+        try {
+            co_await opener_->overdue(transfer);
+        } catch (const std::exception& error) {
+            LOG_ERROR << "Could not open a dispute for an overdue handover: " << error.what();
+        }
+    }
     co_return static_cast<int>(overdue.size());
 }
 

@@ -23,6 +23,9 @@ inline constexpr std::string_view kExpired = "EXPIRED";
 inline constexpr std::string_view kCancelled = "CANCELLED";  // Withdrawn or replaced by a revision.
 // COMPLETED, PARTIALLY_COMPLETED and DISPUTED are set by the handover and
 // dispute modules.
+inline constexpr std::string_view kCompleted = "COMPLETED";
+inline constexpr std::string_view kPartiallyCompleted = "PARTIALLY_COMPLETED";  // Some books changed hands, not all.
+inline constexpr std::string_view kDisputed = "DISPUTED";  // A reported problem is waiting for a moderator.
 }  // namespace status
 
 namespace response {

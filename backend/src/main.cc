@@ -33,6 +33,7 @@
 #include "modules/notifications/ExchangeNotificationBridge.h"
 #include "modules/notifications/NotificationController.h"
 #include "modules/reviews/ReviewController.h"
+#include "modules/disputes/DisputeController.h"
 #include "modules/wishlist_search/WishlistSearchController.h"
 #include "modules/notifications/WantedBookAlerts.h"
 
@@ -117,8 +118,6 @@ int main() {
     auto transferService = std::make_shared<handover::TransferService>(handoverRepository);
     // Who is in an exchange comes from its handover transfers, so only they can see its meeting details.
     ParticipantFilter::setChecker(std::make_shared<handover::HandoverParticipantChecker>(handoverRepository));
-    auto overdueJob =
-        std::make_shared<jobs::OverdueHandoverJob>(handoverRepository, std::make_shared<jobs::LoggingDisputeOpener>());
 
     // Notifications (Nujood). The exchange module reports its changes through the bridge.
     auto notificationService = std::make_shared<notifications::NotificationService>(
@@ -139,6 +138,14 @@ int main() {
     // Reviews: allowed once a book has changed hands, so they read the handover transfers.
     auto reviewService = std::make_shared<reviews::ReviewService>(
         std::make_shared<reviews::PostgresReviewRepository>(db), transferService, accountService);
+    // Disputes: problem reports and moderation. Settles DISPUTED exchanges from what was handed over,
+    // and opens a dispute for every handover the overdue job flags. Evidence photos live outside the web root.
+    auto disputeService = std::make_shared<disputes::DisputeService>(
+        std::make_shared<disputes::PostgresDisputeRepository>(db),
+        std::make_shared<disputes::ExchangeDisputeExchanges>(exchangeService, transferService),
+        std::make_shared<catalog::FilePhotoStore>(config.uploadDir + "/evidence"));
+    auto overdueJob = std::make_shared<jobs::OverdueHandoverJob>(
+        handoverRepository, std::make_shared<disputes::OverdueDisputeOpener>(disputeService));
 
     // Wanted-book alerts (Nujood): readers hear when a book they wished for is listed.
     catalogService->setListingListener(std::make_shared<notifications::WantedBookAlerts>(
@@ -162,6 +169,7 @@ int main() {
     app.registerController(std::make_shared<messaging::MessagingController>(messagingService));
     app.registerController(std::make_shared<notifications::NotificationController>(notificationService));
     app.registerController(std::make_shared<reviews::ReviewController>(reviewService));
+    app.registerController(std::make_shared<disputes::DisputeController>(disputeService));
 
     installHttpPolicy(config.frontendOrigin);
     jobs::startExpiryJob(app.getLoop(), std::make_shared<exchange::ReservationService>(exchangeRepository,

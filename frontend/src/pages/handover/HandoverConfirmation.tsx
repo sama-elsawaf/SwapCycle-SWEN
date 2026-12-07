@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { isApiError } from '../../api/client';
 import { confirmHandover, createHandoverCode, getHandover } from '../../api/handover';
@@ -11,7 +11,7 @@ import { useAsync } from '../../hooks/useAsync';
 import type { HandoverStatus, HandoverTransfer, IssuedCode } from '../../types';
 import { errorMessage } from '../../utils/errors';
 import { formatDateTime } from '../../utils/format';
-import { Alert, BackLink, LoadingState, PageHeading } from '../PageParts';
+import { Alert, BackLink, LoadingState, PageHeading, linkClass } from '../PageParts';
 import HandoverNav from './HandoverNav';
 
 function statusBadge(transfer: HandoverTransfer) {
@@ -183,6 +183,16 @@ export default function HandoverConfirmation() {
                 <TransferCard key={transfer.id} transfer={transfer} exchangeId={exchangeId} onUpdated={updated} />
               ))}
             </ul>
+            <p className="text-navy">
+              Something wrong?{' '}
+              <Link to={`/exchanges/${exchangeId}/disputes/new`} className={linkClass}>
+                Report a problem
+              </Link>
+              {' · '}
+              <Link to={`/exchanges/${exchangeId}/disputes`} className={linkClass}>
+                See problem reports
+              </Link>
+            </p>
           </>
         )}
       </div>
