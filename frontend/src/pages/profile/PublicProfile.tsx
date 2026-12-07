@@ -6,6 +6,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { errorMessage, isNotFound } from '../../utils/errors';
 import { formatDate, interestLabel } from '../../utils/format';
 import { Alert, BackLink, EmptyState, LoadingState, PageHeading } from '../PageParts';
+import ReaderReviewList from './ReaderReviewList';
 
 export default function PublicProfile() {
   const { userId = '' } = useParams();
@@ -50,6 +51,7 @@ export default function PublicProfile() {
           </div>
         </dl>
       </Card>
+      <ReaderReviewList userId={userId} displayName={profile.displayName} />
     </div>
   );
 }

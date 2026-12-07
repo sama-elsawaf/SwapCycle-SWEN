@@ -12,6 +12,7 @@ import Welcome from './pages/auth/Welcome';
 import BookDetails from './pages/home/BookDetails';
 import ExchangeCompleted from './pages/handover/ExchangeCompleted';
 import HandoverConfirmation from './pages/handover/HandoverConfirmation';
+import LeaveReview from './pages/handover/LeaveReview';
 import MeetingArrangement from './pages/handover/MeetingArrangement';
 import TimePoll from './pages/handover/TimePoll';
 import Home from './pages/home/Home';
@@ -99,6 +100,7 @@ export default function App() {
           <Route path="/exchanges/:exchangeId/meeting/times" element={<TimePoll />} />
           <Route path="/exchanges/:exchangeId/handover" element={<HandoverConfirmation />} />
           <Route path="/exchanges/:exchangeId/completed" element={<ExchangeCompleted />} />
+          <Route path="/exchanges/:exchangeId/review" element={<LeaveReview />} />
           <Route path="/profile" element={<MyProfile />} />
           <Route path="/profile/edit" element={<EditProfile />} />
           <Route path="/profile/privacy" element={<PrivacySettings />} />
